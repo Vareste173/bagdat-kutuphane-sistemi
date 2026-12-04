@@ -1,0 +1,3 @@
+## Modül 1: Üyelik, personel ve sistem
+
+Bu modül sekiz tablodan oluşur (Uyelik_Tipleri, Uyeler, Subeler, Kutuphane_Kartlari, Roller, Personel, Bildirimler, Denetim_Loglari) ve diğer modüllerin dayandığı kişi, şube ve kural bilgilerini tutar. Üyelik kuralları (kitap hakkı, ödünç süresi, ceza tutarı) kodda değil Uyelik_Tipleri tablosunda saklanır; veri bütünlüğü birincil ve yabancı anahtarlar ile UNIQUE ve CHECK kısıtlarıyla korunur. Üye başına tek aktif kart kuralı kısmi benzersiz indeksle sağlanır, Personel ve Uyelik_Tipleri üzerindeki değişiklikler tetikleyiciyle Denetim_Loglari tablosuna yazılır ve bu kayıtlar güncellenip silinemez.
