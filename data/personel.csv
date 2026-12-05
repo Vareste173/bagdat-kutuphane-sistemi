@@ -1,0 +1,9 @@
+ad,soyad,eposta,telefon,rol_adi,sube_sira,ust_eposta,ise_baslama_tarihi,sifre_hash
+Asım,Akgündüz,asim.akgunduz901@ornek.bagdat.test,594 0 139,Yönetici,1,,2024-12-29,sahte$f0a8b047768faae7ab569ce1b10a7af9e410e4f6155ea99268f35989aeecd83b
+Aköz,İnönü,akoz.inonu902@ornek.bagdat.test,0902-787 4296,Kütüphaneci,2,asim.akgunduz901@ornek.bagdat.test,2025-05-26,sahte$6e5c6a4ad7debcded46985167938c554310d284162a844eb9d11933a237c2d80
+Elamiye,Çorlu,elamiye.corlu903@ornek.bagdat.test,+90(565)512-5674x680,Kütüphaneci,3,asim.akgunduz901@ornek.bagdat.test,2023-11-14,sahte$5023ecc8cec50294da4cea9636fb814e92eb20197fd2846aa5d4655e42c1a0b5
+Cansin,Hayrioğlu,cansin.hayrioglu904@ornek.bagdat.test,0516-808 7603,Görevli,1,akoz.inonu902@ornek.bagdat.test,2024-05-29,sahte$59a942e420a078bd6632bcd1ab813238cf3ed2b83eb6391e118b4cbaaf6e125f
+Yigit,Mansız,yigit.mansiz905@ornek.bagdat.test,+90(703)482-4771x093,Görevli,2,elamiye.corlu903@ornek.bagdat.test,2021-05-07,sahte$c63330ddc9189f27bf531a7035c44a9a30c49e306d7794822ea9d385ade88a25
+Taylak,Durmuş,taylak.durmus906@ornek.bagdat.test,+90(861)3171274,Görevli,3,akoz.inonu902@ornek.bagdat.test,2024-04-30,sahte$f51908d26b863c7f17908d1455dc636457d81aa0e22aa9d17c094013e4770c2a
+Çevregül,Aslan,cevregul.aslan907@ornek.bagdat.test,773 7 826,Görevli,1,elamiye.corlu903@ornek.bagdat.test,2021-08-15,sahte$3a70079b16983deb21cb162b2f6e3744ded7ce5ce2d8188c407ebe77503431d1
+Natalia,Zorlu,natalia.zorlu908@ornek.bagdat.test,0146 584 04 49,Görevli,2,akoz.inonu902@ornek.bagdat.test,2024-12-06,sahte$5bcf2ba8eb997491737da98a4e0aa503946a12d39f0891624f809bdbbc786c7a
