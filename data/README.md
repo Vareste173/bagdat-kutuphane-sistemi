@@ -1,37 +1,38 @@
-# Veri dosyaları
+# Örnek veri notları (BAG-30)
 
-Bu klasör, BAĞDAT katalog (Modül 2) verisinin kaynağını ve dönüştürme adımlarını belgeler. Üye, personel, ödünç, ceza ve rezervasyon verileri **gerçek kişilere ait değildir**; sentetik olarak üretilir.
+## Veri stratejisi (hibrit)
+| Veri | Yöntem | Dosya / betik |
+|---|---|---|
+| Çekirdek veri (şube, üyelik tipi, rol, salon, masa) | Elle yazılır | sql/01_modul1/02_seed.sql, sql/04_modul4/02_seed.sql |
+| Kitap, yazar, yayınevi, kategori, kopya | Elle derlenmiş liste + betikle SQL üretimi | tools/uret_katalog.py, data/kitaplar.csv |
+| Üye ve personel | Faker (tr_TR), sabit tohum 42 | tools/uret_veri.py, data/uyeler.csv, data/personel.csv |
+| Ödünç, rezervasyon, masa, etkinlik | SQL (generate_series, setseed) | modül seed dosyaları |
+| Performans verisi | Yalnızca sql/96_perf.sql ile geçici üretilir, depoya girmez | - |
 
-## Dosyalar
+## Kaynak ve lisans
+- **data/kitaplar.csv**: 100 kitap, 45 yazar. Başlıklar, yazarlar ve basım yılları bilinen gerçek eserlere dayanır
+  ve ekip tarafından elle derlenmiştir; hiçbir dış veri setinden dosya kopyalanmamıştır.
+  **ISBN, sayfa sayısı ve yayınevi eşleştirmesi örnek amaçlı üretilmiştir, gerçek değildir** (rapora bu şekilde yazın).
+  Kitap bilgileri ve yıllar kaynakça için kontrol edilebilir; kesin bilgi gerekirse ilgili kitabın künyesine bakın.
+- Plan Goodbooks-10k (zygmuntz/goodbooks-10k) alt kümesi öneriyordu. Bu sürümde kullanılmadı; kullanılırsa lisansı
+  deponun sayfasından doğrulayıp buraya ve rapor kaynakçasına ekleyin.
+- **uyeler.csv / personel.csv**: Faker ile üretilmiştir, gerçek kişi içermez; e-postalar `ornek.bagdat.test` alanındadır;
+  sifre_hash alanı sahte hash dizesidir (düz şifre yok).
 
-| Dosya | Açıklama |
+## Ortak hacim ve tarih kuralları (modüller uyumlu olsun)
+| Konu | Kural |
 |---|---|
-| `books.csv` | Goodreads Books ham verisi (11.127 kayıt). Sütunlar: `bookID, title, authors, average_rating, isbn, isbn13, language_code, num_pages, ratings_count, text_reviews_count, publication_date, publisher` |
-| `bagdat_birlestirilmis_katalog.csv` | Kaynakların ISBN-13 ile birleştirilmiş, projede kullanılan kataloğu (12.242 kayıt). Sütunlar: `isbn13, title, authors, publisher, categories, num_pages, average_rating, publication_date` |
-| `ornek/*_SAHTE.csv` | Betiği denemek için üretilmiş **sahte** küçük örnekler; gerçek veri değildir. |
+| Şube | 3 (BAG-2'de elle) |
+| Üye / personel | 60 / 8 |
+| Kitap / yazar / kopya | 100 / 45 / 214 (son 3 kitabın kopyası yok) |
+| Raf | Her şubede 8 |
+| Ödünç hareketi | en az 60 (BAG-10) |
+| Veri tarih aralığı | 2026-01-01 ile 2026-11-30 arası (öneri; ekip onaylasın) |
+| Kopya durumu | Modül 2'de 'Rafta'; BAG-10 açık ödünçteki kopyaları 'Ödünçte' yapar |
+| Tekrar üretilebilirlik | Sabit tohum (Faker 42, setseed 0.42) |
 
-## Kaynaklar
-
-| Kaynak | Bağlantı | Lisans / koşul | İndirme tarihi |
-|---|---|---|---|
-| Goodreads Books (Kaggle, jealousleopard) | _eklenecek_ | _Kaggle sayfasından kontrol edilip yazılacak_ | _eklenecek_ |
-| 7k Books with Metadata (Kaggle, dylanjcastillo) | _eklenecek_ | _Kaggle sayfasından kontrol edilip yazılacak_ | _eklenecek_ |
-
-> Birleştirmede başka bir kaynak da kullanıldıysa yukarıya eklenmelidir.
-
-## Dönüştürme adımları
-
-Ayrıntılı rehber: [`docs/veri_seti_rehberi.md`](../docs/veri_seti_rehberi.md). Betik: [`tools/bagdat_gercek_katalog_yukle.py`](../tools/bagdat_gercek_katalog_yukle.py).
-
-1. ISBN'ler temizlenir (tire ve boşluk silinir), 10 haneliler 13'e çevrilir.
-2. Dosyalar ISBN-13 ile birleştirilir. Dosya sırası önceliktir: ilk dosyadaki dolu değer korunur, boş hücreler sonrakilerden doldurulur.
-3. Çakışmada öncelikli dosya kazanır.
-4. Yazarlar ayrıştırılır; çevirmen ve çizer yazar sayılmaz.
-5. Kategorisi bilinmeyen kitaplar `Genel / Sınıflandırılmamış` olarak işaretlenir.
-6. Fiziksel nüshalar (`Kitap_Kopyalari`), raflar ve şubeler kaynakta yoktur; betik bunları üretir.
-
-## Bilinen sınırlar
-
-- Birleştirilmiş katalogda **`num_pages` sütunu boştur**; bu nedenle `Kitaplar.sayfa_sayisi` doldurulamaz ve boş bırakılabilir olmalıdır.
-- Kitapların yaklaşık yarısı (5.531 / 12.242) `Genel / Sınıflandırılmamış` kategorisindedir.
-- Kaynak veri gerçek dünyada olduğu gibi boş ve hatalı değerler içerebilir; yükleme sonrası denetim sorguları çalıştırılmalıdır.
+## Yeniden üretme
+```
+python3 tools/uret_katalog.py     # sql/02_modul2/02_seed.sql ve data/kitaplar.csv
+pip install faker && python3 tools/uret_veri.py   # data/uyeler.csv ve data/personel.csv
+```
