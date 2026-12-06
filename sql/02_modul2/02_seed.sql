@@ -216,7 +216,8 @@ SELECT y.yayinevi_id, k.kategori_id, v.kitap_adi, v.isbn, v.yil, 1, v.sayfa, 'T�
   ('978-605-100100-5', 'İkinci Vakıf', 'Remzi Kitabevi', 'Bilim Kurgu', 1953, 379)
 ) AS v(isbn, kitap_adi, yayinevi, kategori, yil, sayfa)
 JOIN Yayinevleri y ON y.yayinevi_adi = v.yayinevi
-JOIN Kategoriler k ON k.kategori_adi = v.kategori;
+JOIN Kategoriler k ON k.kategori_adi = v.kategori
+ORDER BY v.isbn;
 
 -- Kitap_Yazar (çoka çok ilişki; birden fazla yazarlı kitap: Veritabanı Sistemlerinin Temelleri)
 INSERT INTO Kitap_Yazar (kitap_id, yazar_id, yazar_sirasi, katki_turu)
