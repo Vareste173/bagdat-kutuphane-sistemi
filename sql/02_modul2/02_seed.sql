@@ -345,7 +345,7 @@ SELECT b.kitap_id, s.sube_id, r.raf_id,
        'BRK-' || lpad(b.rn::text, 4, '0') || '-' || k,
        'Rafta',
        CASE WHEN (b.rn + k) % 3 = 0 THEN 'Bağış' ELSE 'Satın Alma' END,
-       DATE '2018-01-01' + ((b.rn * 53 + k * 17) % 2000),
+       DATE '2018-01-01' + ((b.rn * 53 + k * 17) % 2000)::int,
        (60 + ((b.rn * 31 + k * 7) % 45) * 10)::numeric(8,2)
 FROM b CROSS JOIN ns
 CROSS JOIN LATERAL generate_series(1, CASE WHEN b.rn <= 20 THEN 3 ELSE 2 END) AS k
