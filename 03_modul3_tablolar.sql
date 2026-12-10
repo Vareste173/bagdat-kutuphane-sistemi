@@ -1,30 +1,7 @@
--- ============================================================
 -- BAĞDAT — Modül 3: Dolaşım (tablolar / DDL)            [BAG-9]
--- Kaynak: er.dbml (ER şeması v2)
---
--- ÖNKOŞUL (bu dosyadan ÖNCE kurulmuş olmalı):
---   Modül 1: Uyeler, Personel
---   Modül 2: Kitaplar, Kitap_Kopyalari
---   Kitap_Kopyalari üzerinde UNIQUE (kopya_id, kitap_id) olmalı
---   (Kitap_Rezervasyonlari bileşik yabancı anahtarının hedefi).
---
--- KURULUM SIRASI (bir tablo, bağlandığı tablodan sonra kurulur):
---   1. Odunc_Islemleri
---   2. Odunc_Uzatmalar
---   3. Kitap_Rezervasyonlari
---   4. Hasar_Kayitlari
---   5. Cezalar
---   6. Ceza_Odemeleri
--- ============================================================
 
--- Baştan kurmak gerekirse (DİKKAT: Modül 3 verilerini siler!):
--- DROP TABLE IF EXISTS Ceza_Odemeleri, Cezalar, Hasar_Kayitlari,
---                      Kitap_Rezervasyonlari, Odunc_Uzatmalar, Odunc_Islemleri CASCADE;
-
-
--- ------------------------------------------------------------
 -- 1) Odunc_Islemleri: kim, hangi nüshayı, ne zaman aldı?
--- ------------------------------------------------------------
+
 CREATE TABLE Odunc_Islemleri (
     odunc_id                INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     uye_id                  INTEGER     NOT NULL REFERENCES Uyeler (uye_id),
@@ -43,7 +20,7 @@ CREATE TABLE Odunc_Islemleri (
         CHECK (uzatma_sayisi >= 0),
     CONSTRAINT ck_odunc_durum
         CHECK (durum IN ('Aktif', 'İade Edildi', 'Gecikmiş', 'Kayıp')),
-    -- "İade Edildi" ise teslim tarihi dolu olmalı; değilse boş olmalı
+    -- "İade Edildi" ise teslim tarihi dolu olmalı, değilse boş olmalı
     CONSTRAINT ck_odunc_iade_tutarli
         CHECK ((durum = 'İade Edildi') = (teslim_edildigi_tarih IS NOT NULL)),
     -- Hasar_Kayitlari'nın bileşik yabancı anahtarı için hedef
@@ -51,19 +28,17 @@ CREATE TABLE Odunc_Islemleri (
         UNIQUE (odunc_id, kopya_id)
 );
 
--- Bir nüshanın aynı anda yalnızca BİR açık (iade edilmemiş) ödünç kaydı olabilir
+-- Bir nüshanın aynı anda yalnızca bir açık ödünç kaydı olabilir
 CREATE UNIQUE INDEX ux_kopya_tek_acik_odunc
     ON Odunc_Islemleri (kopya_id)
     WHERE teslim_edildigi_tarih IS NULL;
 
 
--- ------------------------------------------------------------
 -- 2) Odunc_Uzatmalar: süre uzatma geçmişi
--- ------------------------------------------------------------
 CREATE TABLE Odunc_Uzatmalar (
     uzatma_id       INTEGER   GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     odunc_id        INTEGER   NOT NULL REFERENCES Odunc_Islemleri (odunc_id),
-    personel_id     INTEGER   REFERENCES Personel (personel_id),   -- üye kendisi yaptıysa boş
+    personel_id     INTEGER   REFERENCES Personel (personel_id),  
     eski_son_tarih  DATE      NOT NULL,
     yeni_son_tarih  DATE      NOT NULL,
     uzatma_zamani   TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -73,10 +48,8 @@ CREATE TABLE Odunc_Uzatmalar (
 );
 
 
--- ------------------------------------------------------------
 -- 3) Kitap_Rezervasyonlari: başkasında olan kitap için sıra
 --    (sıra = talep_zamani sırası; ayrı sira_no sütunu yok)
--- ------------------------------------------------------------
 CREATE TABLE Kitap_Rezervasyonlari (
     kitap_rezervasyon_id INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     uye_id               INTEGER     NOT NULL REFERENCES Uyeler (uye_id),
@@ -109,9 +82,8 @@ CREATE UNIQUE INDEX ux_rezervasyon_tek_aktif
     WHERE durum IN ('Beklemede', 'Hazır');
 
 
--- ------------------------------------------------------------
--- 4) Hasar_Kayitlari: yırtık, ıslak, kayıp... (para için TEK KAYNAK)
--- ------------------------------------------------------------
+-- 4) Hasar_Kayitlari: yırtık, ıslak, kayıp...
+
 CREATE TABLE Hasar_Kayitlari (
     hasar_id        INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     kopya_id        INTEGER      NOT NULL REFERENCES Kitap_Kopyalari (kopya_id),
@@ -127,7 +99,6 @@ CREATE TABLE Hasar_Kayitlari (
     CONSTRAINT ck_hasar_tazminat
         CHECK (tazminat_tutari >= 0),
     -- Hasarın bağlı olduğu ödünç kaydı, AYNI kopyaya ait olmalı
-    -- (odunc_id boşsa PostgreSQL bu kontrolü atlar: MATCH SIMPLE)
     CONSTRAINT fk_hasar_odunc_kopya
         FOREIGN KEY (odunc_id, kopya_id)
         REFERENCES Odunc_Islemleri (odunc_id, kopya_id),
@@ -137,9 +108,7 @@ CREATE TABLE Hasar_Kayitlari (
 );
 
 
--- ------------------------------------------------------------
 -- 5) Cezalar: gecikme / hasar / kayıp cezası
--- ------------------------------------------------------------
 CREATE TABLE Cezalar (
     ceza_id          INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     odunc_id         INTEGER      NOT NULL REFERENCES Odunc_Islemleri (odunc_id),
@@ -181,9 +150,7 @@ CREATE UNIQUE INDEX ux_tek_gecikme_cezasi
     WHERE ceza_turu = 'Gecikme';
 
 
--- ------------------------------------------------------------
 -- 6) Ceza_Odemeleri: cezaya yapılan ödemeler
--- ------------------------------------------------------------
 CREATE TABLE Ceza_Odemeleri (
     odeme_id      INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     ceza_id       INTEGER      NOT NULL REFERENCES Cezalar (ceza_id),
