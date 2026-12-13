@@ -114,5 +114,6 @@ CREATE TABLE Kitap_Kopyalari (
         REFERENCES Raflar (raf_id, sube_id) ON DELETE RESTRICT,
     CONSTRAINT ck_kopya_durum  CHECK (durum IN ('Rafta', 'Ödünçte', 'Rezerve', 'Hasarlı', 'Kayıp', 'Bakımda')),
     CONSTRAINT ck_kopya_edinme CHECK (edinme_turu IS NULL OR edinme_turu IN ('Satın Alma', 'Bağış')),
-    CONSTRAINT ck_kopya_fiyat  CHECK (fiyat IS NULL OR fiyat >= 0)
+    CONSTRAINT ck_kopya_fiyat  CHECK (fiyat IS NULL OR fiyat >= 0),
+    CONSTRAINT uq_kopya_id_kitap UNIQUE (kopya_id, kitap_id)
 );
