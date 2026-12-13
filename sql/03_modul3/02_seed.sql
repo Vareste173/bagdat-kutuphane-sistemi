@@ -94,7 +94,7 @@ INSERT INTO t_sen VALUES
  (6,   6,  6,    1,    NULL,-10,   18, NULL,  1, 'Aktif'),        -- 1 kez uzatılmış
  (7,   7,  7,    2,    1,   -50,  -36, -36,   0, 'İade Edildi'),  -- yırtık döndü
  (8,   8,  8,    1,    NULL,-90,  -76, NULL,  0, 'Kayıp'),        -- kayboldu
- (9,   1,  9,    2,    NULL, -3,   11, NULL,  0, 'Aktif');        -- üyede (rezervasyon senaryosu için)
+ (9,   6,  9,    2,    NULL, -3,   11, NULL,  0, 'Aktif');        -- üyede (rezervasyon senaryosu için)
 
 
 -- ------------------------------------------------------------
