@@ -34,9 +34,10 @@ BEGIN
             'TEST BASARISIZ: 7 tablo bekleniyordu, bulunan: %',
             v_tablo_sayisi;
     END IF;
+
     RAISE NOTICE 'OK: Modül 4 için 7 tablo mevcut';
 
-    -- Modül 1'in örnek verilerinden geçerli kayıtlar seç
+    -- Test verisi için Modül 1 kayıtlarını seç
     SELECT MIN(sube_id) INTO v_sube_id FROM Subeler;
     SELECT MIN(personel_id) INTO v_personel_id FROM Personel;
     SELECT MIN(uye_id) INTO v_uye_a FROM Uyeler;
@@ -50,7 +51,7 @@ BEGIN
             'TEST VERİSİ EKSİK: Şube, personel ve en az iki üye gerekli';
     END IF;
 
-    -- Test salonu ve iki masa
+    -- Test salonu ve iki masa oluştur
     INSERT INTO Calisma_Salonlari
         (sube_id, salon_adi, kapasite, sessiz_mi, grup_calismasi_mi)
     VALUES
@@ -65,7 +66,7 @@ BEGIN
     VALUES (v_salon_id, 'TEST-B')
     RETURNING masa_id INTO v_masa_b;
 
-    -- Test 2: Geçerli salon ve masa rezervasyonu oluşturulabilmeli
+    -- Test 2: Geçerli masa rezervasyonu kabul edilmeli
     INSERT INTO Masa_Rezervasyonlari
         (uye_id, masa_id, baslangic_saati, bitis_saati)
     VALUES
@@ -86,7 +87,7 @@ BEGIN
         RAISE NOTICE 'OK: Aynı masadaki çakışma reddedildi';
     END;
 
-    -- Test 4: Aynı üyenin farklı masalarda çakışan rezervasyonu reddedilmeli
+    -- Test 4: Aynı üyenin başka masada çakışan rezervasyonu reddedilmeli
     BEGIN
         INSERT INTO Masa_Rezervasyonlari
             (uye_id, masa_id, baslangic_saati, bitis_saati)
@@ -99,7 +100,7 @@ BEGIN
         RAISE NOTICE 'OK: Üyenin çakışan ikinci rezervasyonu reddedildi';
     END;
 
-    -- Test 5: Bitiş zamanı başlangıçtan önce olamaz
+    -- Test 5: Bitiş zamanı başlangıçtan sonra olmalı
     BEGIN
         INSERT INTO Masa_Rezervasyonlari
             (uye_id, masa_id, baslangic_saati, bitis_saati)
@@ -114,6 +115,7 @@ BEGIN
 
     -- Test 6: Salon kapasitesini aşan etkinlik reddedilmeli
     v_reddedildi := FALSE;
+
     BEGIN
         INSERT INTO Etkinlikler (
             sube_id, salon_id, olusturan_personel_id, baslik,
@@ -131,6 +133,7 @@ BEGIN
         RAISE EXCEPTION
             'TEST BASARISIZ: Salon kapasitesini aşan etkinlik kabul edildi';
     END IF;
+
     RAISE NOTICE 'OK: Salon kapasitesini aşan etkinlik reddedildi';
 
     -- Test 7: Geçerli etkinlik oluşturulabilmeli
@@ -148,11 +151,12 @@ BEGIN
 
     RAISE NOTICE 'OK: Geçerli etkinlik oluşturuldu';
 
-    -- Test 8: Kontenjanı aşan kayıt reddedilmeli
+    -- Test 8: Kontenjanı aşan katılımcı reddedilmeli
     INSERT INTO Etkinlik_Katilimcilari (etkinlik_id, uye_id)
     VALUES (v_etkinlik_id, v_uye_a);
 
     v_reddedildi := FALSE;
+
     BEGIN
         INSERT INTO Etkinlik_Katilimcilari (etkinlik_id, uye_id)
         VALUES (v_etkinlik_id, v_uye_b);
@@ -164,10 +168,12 @@ BEGIN
         RAISE EXCEPTION
             'TEST BASARISIZ: Etkinlik kontenjanını aşan kayıt kabul edildi';
     END IF;
+
     RAISE NOTICE 'OK: Etkinlik kontenjanını aşan kayıt reddedildi';
 
-    -- Test 9: Geçersiz ay değeri reddedilmeli
+    -- Test 9: Geçersiz istatistik ayı reddedilmeli
     v_reddedildi := FALSE;
+
     BEGIN
         INSERT INTO Okuma_Istatistikleri (uye_id, yil, ay)
         VALUES (v_uye_a, 2099, 13);
@@ -179,17 +185,21 @@ BEGIN
         RAISE EXCEPTION
             'TEST BASARISIZ: Geçersiz istatistik ayı kabul edildi';
     END IF;
+
     RAISE NOTICE 'OK: Geçersiz istatistik ayı reddedildi';
 
-    -- Test 10: Geçerli ödül türü dışındaki değer reddedilmeli
+    -- Test 10: Geçersiz ödül türü reddedilmeli
     INSERT INTO Okuma_Istatistikleri (uye_id, yil, ay)
     VALUES (v_uye_a, 2099, 1)
     RETURNING istatistik_id INTO v_istatistik_id;
 
     v_reddedildi := FALSE;
+
     BEGIN
-        INSERT INTO Ayin_Odulleri (istatistik_id, odul_turu, verilme_tarihi)
-        VALUES (v_istatistik_id, 'Geçersiz Ödül', CURRENT_DATE);
+        INSERT INTO Ayin_Odulleri
+            (istatistik_id, odul_turu, verilme_tarihi)
+        VALUES
+            (v_istatistik_id, 'Geçersiz Ödül', CURRENT_DATE);
     EXCEPTION WHEN check_violation THEN
         v_reddedildi := TRUE;
     END;
@@ -198,8 +208,8 @@ BEGIN
         RAISE EXCEPTION
             'TEST BASARISIZ: Geçersiz ödül türü kabul edildi';
     END IF;
-    RAISE NOTICE 'OK: Geçersiz ödül türü reddedildi';
 
+    RAISE NOTICE 'OK: Geçersiz ödül türü reddedildi';
     RAISE NOTICE 'TÜM MODÜL 4 DDL TESTLERİ GEÇTİ';
 END;
 $$;
