@@ -32,8 +32,8 @@
 -- \ir 98_views.sql
 
 -- BAG-22 birleşince yukarıdaki iki satırın başındaki -- işaretini kaldırın.
---\echo '== Roller ve yetkiler (BAG-22): en sonda, tüm nesneler oluştuktan sonra'
---\ir 99_roles.sql
+\echo '== Roller ve yetkiler (BAG-22): en sonda, tüm nesneler oluştuktan sonra'
+\ir 99_roles.sql
 
 \echo '== Kurulum tamamlandı'
 -- Not: 96_perf.sql ve 97_cross_queries.sql kurulumun parçası değildir; gerektiğinde elle çalıştırılır.
