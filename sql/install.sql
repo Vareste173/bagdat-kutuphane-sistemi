@@ -19,6 +19,7 @@
 \ir 01_modul1/03_logic.sql
 \ir 02_modul2/03_logic.sql
 \ir 03_modul3/03_procedures.sql
+\ir 03_modul3/04_jobs_queries.sql
 \ir 04_modul4/03_logic.sql
 
 \echo '== Örnek veri (M1 -> M2 -> M3 -> M4; sonraki modül öncekilere referans verir)'
@@ -30,8 +31,9 @@
 -- Ortak görünümler (BAG-25): sql/98_views.sql depoya girince aşağıdaki satırın başındaki -- işaretini kaldırın.
 -- \ir 98_views.sql
 
-\echo '== Roller ve yetkiler (BAG-22): en sonda, tüm nesneler oluştuktan sonra'
-\ir 99_roles.sql
+-- BAG-22 birleşince yukarıdaki iki satırın başındaki -- işaretini kaldırın.
+--\echo '== Roller ve yetkiler (BAG-22): en sonda, tüm nesneler oluştuktan sonra'
+--\ir 99_roles.sql
 
 \echo '== Kurulum tamamlandı'
 -- Not: 96_perf.sql ve 97_cross_queries.sql kurulumun parçası değildir; gerektiğinde elle çalıştırılır.
