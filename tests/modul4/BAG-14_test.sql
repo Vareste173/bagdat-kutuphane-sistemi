@@ -2,49 +2,45 @@ BEGIN;
 
 DO $$
 DECLARE
-    v_sayi INTEGER;
+    v_salon INTEGER;
+    v_masa INTEGER;
+    v_rezervasyon INTEGER;
+    v_etkinlik INTEGER;
+    v_katilimci INTEGER;
+    v_istatistik INTEGER;
+    v_odul INTEGER;
 BEGIN
-    SELECT COUNT(*) INTO v_sayi FROM Calisma_Salonlari;
-    IF v_sayi <> 4 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 4 salon bekleniyordu, bulunan: %', v_sayi;
-    END IF;
-    RAISE NOTICE 'OK: 4 çalışma salonu yüklendi';
+    SELECT COUNT(*) INTO v_salon FROM Calisma_Salonlari;
+    SELECT COUNT(*) INTO v_masa FROM Masalar;
+    SELECT COUNT(*) INTO v_rezervasyon FROM Masa_Rezervasyonlari;
+    SELECT COUNT(*) INTO v_etkinlik FROM Etkinlikler;
+    SELECT COUNT(*) INTO v_katilimci FROM Etkinlik_Katilimcilari;
+    SELECT COUNT(*) INTO v_istatistik FROM Okuma_Istatistikleri;
+    SELECT COUNT(*) INTO v_odul FROM Ayin_Odulleri;
 
-    SELECT COUNT(*) INTO v_sayi FROM Masalar;
-    IF v_sayi <> 7 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 7 masa bekleniyordu, bulunan: %', v_sayi;
+    IF v_salon <> 4 THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: 4 salon bekleniyordu, bulunan: %', v_salon;
     END IF;
-    RAISE NOTICE 'OK: 7 masa yüklendi';
+    IF v_masa <> 7 THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: 7 masa bekleniyordu, bulunan: %', v_masa;
+    END IF;
+    IF v_rezervasyon <> 3 THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: 3 masa rezervasyonu bekleniyordu, bulunan: %', v_rezervasyon;
+    END IF;
+    IF v_etkinlik <> 2 THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: 2 etkinlik bekleniyordu, bulunan: %', v_etkinlik;
+    END IF;
+    IF v_katilimci <> 5 THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: 5 katılımcı bekleniyordu, bulunan: %', v_katilimci;
+    END IF;
+    IF v_istatistik <> 5 THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: 5 istatistik kaydı bekleniyordu, bulunan: %', v_istatistik;
+    END IF;
+    IF v_odul <> 2 THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: 2 ödül bekleniyordu, bulunan: %', v_odul;
+    END IF;
 
-    SELECT COUNT(*) INTO v_sayi FROM Masa_Rezervasyonlari;
-    IF v_sayi <> 3 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 3 masa rezervasyonu bekleniyordu, bulunan: %', v_sayi;
-    END IF;
-    RAISE NOTICE 'OK: 3 masa rezervasyonu yüklendi';
-
-    SELECT COUNT(*) INTO v_sayi FROM Etkinlikler;
-    IF v_sayi <> 2 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 2 etkinlik bekleniyordu, bulunan: %', v_sayi;
-    END IF;
-    RAISE NOTICE 'OK: 2 etkinlik yüklendi';
-
-    SELECT COUNT(*) INTO v_sayi FROM Etkinlik_Katilimcilari;
-    IF v_sayi <> 5 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 5 katılımcı bekleniyordu, bulunan: %', v_sayi;
-    END IF;
-    RAISE NOTICE 'OK: 5 etkinlik katılımı yüklendi';
-
-    SELECT COUNT(*) INTO v_sayi FROM Okuma_Istatistikleri;
-    IF v_sayi <> 5 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 5 istatistik bekleniyordu, bulunan: %', v_sayi;
-    END IF;
-    RAISE NOTICE 'OK: 5 okuma istatistiği yüklendi';
-
-    SELECT COUNT(*) INTO v_sayi FROM Ayin_Odulleri;
-    IF v_sayi <> 2 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 2 ödül bekleniyordu, bulunan: %', v_sayi;
-    END IF;
-    RAISE NOTICE 'OK: 2 aylık ödül yüklendi';
+    RAISE NOTICE 'OK: Seed tablolarındaki kayıt sayıları doğru';
 
     IF EXISTS (
         SELECT 1
@@ -53,11 +49,25 @@ BEGIN
         WHERE e.kontenjan IS NOT NULL
           AND e.kontenjan > s.kapasite
     ) THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: Salon kapasitesini aşan etkinlik var';
+        RAISE EXCEPTION 'TEST BASARISIZ: Etkinlik kontenjanı salon kapasitesini aşıyor';
     END IF;
-    RAISE NOTICE 'OK: Etkinlik kontenjanları salon kapasitesini aşmıyor';
 
-    RAISE NOTICE 'TÜM BAG-14 SEED TESTLERİ GEÇTİ';
+    IF EXISTS (
+        SELECT 1
+        FROM Okuma_Istatistikleri
+        WHERE puan <> ROUND(
+            alinan_kitap_sayisi * 10
+            + zamaninda_iade_sayisi * 5
+            - geciken_iade_sayisi * 3
+            + masa_kullanim_saati
+            + etkinlik_katilim_sayisi * 5
+        )
+    ) THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: Seed puanları puan formülüyle uyuşmuyor';
+    END IF;
+
+    RAISE NOTICE 'OK: Etkinlik kapasitesi ve istatistik puanları doğru';
+    RAISE NOTICE 'BAG-14 seed testleri geçti';
 END;
 $$;
 
