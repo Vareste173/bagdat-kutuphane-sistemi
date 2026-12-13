@@ -10,6 +10,7 @@ DECLARE
     v_istatistik INTEGER;
     v_odul INTEGER;
 BEGIN
+    -- Seed verilerinin beklenen sayıda yüklendiğini kontrol et
     SELECT COUNT(*) INTO v_salon FROM Calisma_Salonlari;
     SELECT COUNT(*) INTO v_masa FROM Masalar;
     SELECT COUNT(*) INTO v_rezervasyon FROM Masa_Rezervasyonlari;
@@ -19,29 +20,47 @@ BEGIN
     SELECT COUNT(*) INTO v_odul FROM Ayin_Odulleri;
 
     IF v_salon <> 4 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 4 salon bekleniyordu, bulunan: %', v_salon;
+        RAISE EXCEPTION
+            'TEST BASARISIZ: 4 salon bekleniyordu, bulunan: %', v_salon;
     END IF;
+
     IF v_masa <> 7 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 7 masa bekleniyordu, bulunan: %', v_masa;
+        RAISE EXCEPTION
+            'TEST BASARISIZ: 7 masa bekleniyordu, bulunan: %', v_masa;
     END IF;
+
     IF v_rezervasyon <> 3 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 3 masa rezervasyonu bekleniyordu, bulunan: %', v_rezervasyon;
+        RAISE EXCEPTION
+            'TEST BASARISIZ: 3 rezervasyon bekleniyordu, bulunan: %',
+            v_rezervasyon;
     END IF;
+
     IF v_etkinlik <> 2 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 2 etkinlik bekleniyordu, bulunan: %', v_etkinlik;
+        RAISE EXCEPTION
+            'TEST BASARISIZ: 2 etkinlik bekleniyordu, bulunan: %',
+            v_etkinlik;
     END IF;
+
     IF v_katilimci <> 5 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 5 katılımcı bekleniyordu, bulunan: %', v_katilimci;
+        RAISE EXCEPTION
+            'TEST BASARISIZ: 5 katılımcı bekleniyordu, bulunan: %',
+            v_katilimci;
     END IF;
+
     IF v_istatistik <> 5 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 5 istatistik kaydı bekleniyordu, bulunan: %', v_istatistik;
+        RAISE EXCEPTION
+            'TEST BASARISIZ: 5 istatistik bekleniyordu, bulunan: %',
+            v_istatistik;
     END IF;
+
     IF v_odul <> 2 THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: 2 ödül bekleniyordu, bulunan: %', v_odul;
+        RAISE EXCEPTION
+            'TEST BASARISIZ: 2 ödül bekleniyordu, bulunan: %', v_odul;
     END IF;
 
-    RAISE NOTICE 'OK: Seed tablolarındaki kayıt sayıları doğru';
+    RAISE NOTICE 'OK: Seed kayıt sayıları doğru';
 
+    -- Etkinlik kontenjanı salon kapasitesini aşmamalı
     IF EXISTS (
         SELECT 1
         FROM Etkinlikler e
@@ -49,9 +68,29 @@ BEGIN
         WHERE e.kontenjan IS NOT NULL
           AND e.kontenjan > s.kapasite
     ) THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: Etkinlik kontenjanı salon kapasitesini aşıyor';
+        RAISE EXCEPTION
+            'TEST BASARISIZ: Etkinlik kontenjanı salon kapasitesini aşıyor';
     END IF;
 
+    -- Katılımcı sayısı etkinlik kontenjanını aşmamalı
+    IF EXISTS (
+        SELECT 1
+        FROM Etkinlikler e
+        WHERE e.kontenjan IS NOT NULL
+          AND (
+              SELECT COUNT(*)
+              FROM Etkinlik_Katilimcilari k
+              WHERE k.etkinlik_id = e.etkinlik_id
+                AND k.durum = 'Kayıtlı'
+          ) > e.kontenjan
+    ) THEN
+        RAISE EXCEPTION
+            'TEST BASARISIZ: Katılımcı sayısı etkinlik kontenjanını aşıyor';
+    END IF;
+
+    RAISE NOTICE 'OK: Etkinlik kontenjanları tutarlı';
+
+    -- Seed puanlarının formülle uyuştuğunu kontrol et
     IF EXISTS (
         SELECT 1
         FROM Okuma_Istatistikleri
@@ -63,10 +102,11 @@ BEGIN
             + etkinlik_katilim_sayisi * 5
         )
     ) THEN
-        RAISE EXCEPTION 'TEST BASARISIZ: Seed puanları puan formülüyle uyuşmuyor';
+        RAISE EXCEPTION
+            'TEST BASARISIZ: İstatistik puanı formülle uyuşmuyor';
     END IF;
 
-    RAISE NOTICE 'OK: Etkinlik kapasitesi ve istatistik puanları doğru';
+    RAISE NOTICE 'OK: Seed puanları doğru';
     RAISE NOTICE 'BAG-14 seed testleri geçti';
 END;
 $$;
