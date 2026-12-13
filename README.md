@@ -162,9 +162,9 @@ Her görev için aynı akış izlenir:
 
 | Modül | Tablolar | Örnek veri | İş mantığı | Testler |
 |---|---|---|---|---|
-| 1. Üyelik, personel, sistem | ⬜ | ⬜ | ⬜ | ⬜ |
-| 2. Katalog ve envanter | ⬜ | ⬜ | ⬜ | ⬜ |
-| 3. Dolaşım | ⬜ | ⬜ | ⬜ | ⬜ |
+| 1. Üyelik, personel, sistem | ✅ | ✅ | ✅ | ✅ |
+| 2. Katalog ve envanter | ✅ | ✅ | ✅ | ✅ |
+| 3. Dolaşım | ✅ | ✅ | ✅ | ✅ |
 | 4. Çalışma alanları, okuma teşviki | ⬜ | ⬜ | ⬜ | ⬜ |
 
 ✅ tamamlandı · 🟨 devam ediyor · ⬜ başlanmadı
