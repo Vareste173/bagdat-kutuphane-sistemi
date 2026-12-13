@@ -24,3 +24,9 @@ Roller `NOLOGIN` rollerdir; uygulama/kullanıcı hesapları bu rollerin üyesi y
 - Satır düzeyi güvenlik (RLS) için oturumda üye numarası tanımlanır: `SET bagdat.uye_id = '42'; SET ROLE uye_rol;`.
 - Tablo sahibi ve süper kullanıcı RLS'den muaftır.
 - Yordamlar çağıranın yetkisiyle çalışıyorsa (SECURITY DEFINER değilse) ilgili tablolara yazma yetkisi yukarıdaki gibi verilmiştir.
+
+## Ek güvenlik kuralları (yukarıdakiyle çelişirse bunlar geçerli)
+- Ödünç, iade, uzatma, masa ve etkinlik fonksiyonları SECURITY DEFINER çalışır.
+- Üye, masa ve etkinlik için sp_uye_masa_rezerve_et ve sp_uye_etkinlige_kayit kullanır.
+- Üye yalnızca 'Beklemede' kitap rezervasyonu açar; rezervasyonlarını yalnızca 'İptal' yapabilir.
+- Varsayım: bagdat.uye_id değerini uygulama ayarlar; üyeye doğrudan veritabanı erişimi verilmez.

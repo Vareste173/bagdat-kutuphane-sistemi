@@ -148,3 +148,45 @@ BEGIN
         END;
     END LOOP;
 END $$;
+
+-- Yordamlar sahibinin yetkisiyle çalışır
+DO $$
+DECLARE r RECORD;
+BEGIN
+    FOR r IN SELECT oid::regprocedure AS imza FROM pg_proc
+              WHERE pronamespace = 'public'::regnamespace
+                AND proname IN ('sp_odunc_ver','sp_iade_al','sp_sure_uzat',
+                                'sp_masa_rezervasyon_olustur','sp_etkinlik_kayit_ol') LOOP
+        EXECUTE format('ALTER FUNCTION %s SECURITY DEFINER SET search_path = public, pg_temp', r.imza);
+    END LOOP;
+END $$;
+
+-- Üye yalnızca kendi adına işlem yapar
+CREATE OR REPLACE FUNCTION sp_uye_masa_rezerve_et(p_masa INTEGER, p_bas TIMESTAMP, p_bit TIMESTAMP)
+RETURNS INTEGER LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT sp_masa_rezervasyon_olustur(NULLIF(current_setting('bagdat.uye_id', true), '')::int, p_masa, p_bas, p_bit);
+$$;
+CREATE OR REPLACE FUNCTION sp_uye_etkinlige_kayit(p_etkinlik INTEGER)
+RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT sp_etkinlik_kayit_ol(p_etkinlik, NULLIF(current_setting('bagdat.uye_id', true), '')::int);
+$$;
+
+REVOKE ALL ON FUNCTION sp_uye_masa_rezerve_et(INTEGER, TIMESTAMP, TIMESTAMP), sp_uye_etkinlige_kayit(INTEGER) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sp_uye_masa_rezerve_et(INTEGER, TIMESTAMP, TIMESTAMP), sp_uye_etkinlige_kayit(INTEGER) TO uye_rol;
+REVOKE EXECUTE ON FUNCTION sp_masa_rezervasyon_olustur(INTEGER, INTEGER, TIMESTAMP, TIMESTAMP), sp_etkinlik_kayit_ol(INTEGER, INTEGER) FROM uye_rol;
+
+-- Kuralları atlayan doğrudan yazmayı kapat
+REVOKE INSERT, UPDATE ON Masa_Rezervasyonlari FROM uye_rol;
+GRANT UPDATE (durum) ON Masa_Rezervasyonlari TO uye_rol;
+REVOKE INSERT ON Etkinlik_Katilimcilari FROM uye_rol;
+
+-- Üye yalnızca bekleyen kayıt açar ve iptal eder
+DROP POLICY IF EXISTS pol_uye_ekle ON Kitap_Rezervasyonlari;
+CREATE POLICY pol_uye_ekle ON Kitap_Rezervasyonlari AS RESTRICTIVE FOR INSERT TO uye_rol
+    WITH CHECK (durum = 'Beklemede' AND ayrilan_kopya_id IS NULL);
+DROP POLICY IF EXISTS pol_uye_iptal ON Kitap_Rezervasyonlari;
+CREATE POLICY pol_uye_iptal ON Kitap_Rezervasyonlari AS RESTRICTIVE FOR UPDATE TO uye_rol
+    WITH CHECK (durum = 'İptal');
+DROP POLICY IF EXISTS pol_uye_iptal ON Masa_Rezervasyonlari;
+CREATE POLICY pol_uye_iptal ON Masa_Rezervasyonlari AS RESTRICTIVE FOR UPDATE TO uye_rol
+    WITH CHECK (durum = 'İptal');

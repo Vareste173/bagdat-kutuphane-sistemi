@@ -82,3 +82,67 @@ BEGIN
     END IF;
 END $$;
 ROLLBACK;
+
+BEGIN;
+DO $$
+DECLARE
+    u1 INTEGER; u2 INTEGER; v_masa INTEGER; v_etk INTEGER; reddedildi BOOLEAN := false;
+BEGIN
+    SELECT min(uye_id), max(uye_id) INTO u1, u2 FROM Uyeler
+     WHERE durum = 'Aktif' AND (uyelik_bitis_tarihi IS NULL OR uyelik_bitis_tarihi >= CURRENT_DATE);
+    SELECT min(masa_id) INTO v_masa FROM Masalar WHERE durum = 'Aktif';
+    SELECT min(etkinlik_id) INTO v_etk FROM Etkinlikler WHERE durum = 'Planlandı';
+    ASSERT u1 <> u2 AND v_masa IS NOT NULL AND v_etk IS NOT NULL, 'örnek veri eksik';
+    DELETE FROM Etkinlik_Katilimcilari WHERE etkinlik_id = v_etk;
+    UPDATE Etkinlikler SET kontenjan = 1 WHERE etkinlik_id = v_etk;
+
+    SET LOCAL ROLE uye_rol;
+    PERFORM set_config('bagdat.uye_id', u1::text, true);
+    PERFORM sp_uye_masa_rezerve_et(v_masa, (CURRENT_DATE + 400) + TIME '10:00', (CURRENT_DATE + 400) + TIME '11:00');
+    PERFORM sp_uye_etkinlige_kayit(v_etk);
+    PERFORM set_config('bagdat.uye_id', u2::text, true);
+    BEGIN
+        PERFORM sp_uye_etkinlige_kayit(v_etk);
+    EXCEPTION WHEN raise_exception THEN
+        reddedildi := true;
+    END;
+    RESET ROLE;
+    ASSERT reddedildi, 'dolu etkinliğe kayıt alındı';
+    RAISE NOTICE 'OK: üye işlemleri çalışıyor, kontenjan korunuyor';
+END $$;
+ROLLBACK;
+
+BEGIN;
+DO $$
+DECLARE
+    v_uye INTEGER; v_kopya INTEGER; v_kitap INTEGER; v_per INTEGER; v_odunc INTEGER;
+    engellendi BOOLEAN := false;
+BEGIN
+    SELECT min(u.uye_id) INTO v_uye FROM Uyeler u
+      JOIN Uyelik_Tipleri t ON t.uyelik_tipi_id = u.uyelik_tipi_id
+     WHERE u.durum = 'Aktif' AND t.max_uzatma_sayisi > 0
+       AND (u.uyelik_bitis_tarihi IS NULL OR u.uyelik_bitis_tarihi >= CURRENT_DATE)
+       AND NOT EXISTS (SELECT 1 FROM Odunc_Islemleri o WHERE o.uye_id = u.uye_id);
+    SELECT k.kopya_id, k.kitap_id INTO v_kopya, v_kitap FROM Kitap_Kopyalari k
+     WHERE k.durum = 'Rafta'
+       AND NOT EXISTS (SELECT 1 FROM Kitap_Rezervasyonlari r WHERE r.kitap_id = k.kitap_id)
+     ORDER BY k.kopya_id LIMIT 1;
+    SELECT min(personel_id) INTO v_per FROM Personel;
+    ASSERT v_uye IS NOT NULL AND v_kopya IS NOT NULL, 'örnek veri eksik';
+
+    SET LOCAL ROLE personel_rol;
+    v_odunc := sp_odunc_ver(v_uye, v_kopya, v_per);
+    PERFORM sp_sure_uzat(v_odunc);
+
+    SET LOCAL ROLE uye_rol;
+    PERFORM set_config('bagdat.uye_id', v_uye::text, true);
+    BEGIN
+        INSERT INTO Kitap_Rezervasyonlari (uye_id, kitap_id, durum) VALUES (v_uye, v_kitap, 'Hazır');
+    EXCEPTION WHEN insufficient_privilege THEN
+        engellendi := true;
+    END;
+    RESET ROLE;
+    ASSERT engellendi, 'üye Hazır rezervasyon açabildi';
+    RAISE NOTICE 'OK: personel odunc veriyor, sahte rezervasyon engellendi';
+END $$;
+ROLLBACK;
