@@ -13,6 +13,40 @@
 --   En Aktif Salon Kullanıcısı: en çok masa saati kullanan üye
 -- ============================================================
 
+-- Şu anda salonda bulunan üyelerin kullandığı masaları ve koltukları gösterir.
+CREATE OR REPLACE VIEW v_salon_doluluk AS
+WITH anlik_doluluk AS (
+    SELECT m.salon_id,
+           COUNT(r.rezervasyon_id)::INTEGER AS dolu_masa_sayisi,
+           COALESCE(
+               SUM(m.koltuk_sayisi) FILTER (WHERE r.rezervasyon_id IS NOT NULL),
+               0
+           )::BIGINT AS dolu_koltuk_sayisi
+      FROM Masalar m
+      LEFT JOIN Masa_Rezervasyonlari r
+        ON r.masa_id = m.masa_id
+       AND r.durum = 'Giriş Yapıldı'
+       AND r.giris_zamani IS NOT NULL
+       AND CURRENT_TIMESTAMP >= r.baslangic_saati
+       AND CURRENT_TIMESTAMP < r.bitis_saati
+     GROUP BY m.salon_id
+)
+SELECT s.salon_id,
+       s.sube_id,
+       b.sube_adi,
+       s.salon_adi,
+       s.durum AS salon_durumu,
+       s.kapasite,
+       COALESCE(d.dolu_masa_sayisi, 0)::INTEGER AS dolu_masa_sayisi,
+       COALESCE(d.dolu_koltuk_sayisi, 0)::BIGINT AS dolu_koltuk_sayisi,
+       ROUND(
+           100.0 * COALESCE(d.dolu_koltuk_sayisi, 0) / NULLIF(s.kapasite, 0),
+           2
+       ) AS doluluk_yuzdesi
+  FROM Calisma_Salonlari s
+  JOIN Subeler b ON b.sube_id = s.sube_id
+  LEFT JOIN anlik_doluluk d ON d.salon_id = s.salon_id;
+
 
 -- 1) Masa rezervasyonu oluştur
 CREATE OR REPLACE FUNCTION sp_masa_rezervasyon_olustur(
