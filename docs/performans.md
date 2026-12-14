@@ -27,4 +27,19 @@ Tablo boyutu: 19 MB | İndeks boyutu: 4896 kB
 
 **Yorum:** İndekssiz durumda iki sorgu da tablonun tamamını taradı (Seq Scan) ve yaklaşık 340-350 ms sürdü. GIN indeksiyle nadir arama binlerce kat, yaygın arama ise yaklaşık 16 kat hızlandı. Yaygın aramada da indeks kullanıldı, ancak 5000 satırın tablodan okunması gerektiği için kazanç daha küçük kaldı. Bunun bedeli, tablo boyutunun yaklaşık dörtte biri kadar ek disk alanı ve ekleme/güncelleme sırasında indeksin de güncellenmesidir.
 
+## Modül 3: geciken ödünçler (`teslim_edildigi_tarih IS NULL AND son_teslim_tarihi < CURRENT_DATE`, 100.000 ödünç kaydı)
+
+İndeks: `ix_odunc_acik_gecikme` = `(son_teslim_tarihi) WHERE teslim_edildigi_tarih IS NULL` (kısmi indeks, yalnızca açık kayıtları kapsar). Mevcut `ux_kopya_tek_acik_odunc` indeksi bu sorguya yardım edebileceği için ölçümün indekssiz kısmında geçici kaldırıldı, ölçümden sonra yeniden kuruldu.
+
+Veri: 100.009 ödünç kaydı, bunların 155'i açık (iade edilmemiş), 93'ü gecikmiş.
+
+| Sorgu | Durum | Plan düğümleri | Medyan süre (ms) | En iyi süre (ms) | Okunan blok | Eşleşen satır |
+|---|---|---|---|---|---|---|
+| Geciken açık ödünçler | İndekssiz | Seq Scan | 14,664 | 14,565 | 1031 | 93 |
+| Geciken açık ödünçler | Kısmi indeksli | Bitmap Index Scan + Bitmap Heap Scan | 0,044 | 0,044 | 3 | 93 |
+
+Tablo boyutu: 8248 kB | İndeks boyutu: 16 kB
+
+**Yorum:** İndekssiz durumda PostgreSQL 100 bin satırın tamamını tarayıp (Seq Scan) yaklaşık 99.900 satırı eledi ve sorgu yaklaşık 14,7 ms sürdü. Kısmi indeksle aynı sorgu yaklaşık 0,044 ms'ye düştü, yani yaklaşık 330 kat hızlandı; okunan blok sayısı da 1031'den 3'e indi. Kazancın nedeni, indeksin yalnızca açık kayıtları (155 satır) içermesidir: indeks tablonun yüzde 1'inden azını kapsadığı için yalnızca 16 kB tutar ve iade edilmiş yüzlerce bin kayıt indekse hiç girmez. Bedeli çok küçüktür; yalnızca açık kayıt eklenirken/güncellenirken indeks de güncellenir. Planlayıcı Index Scan yerine Bitmap Index Scan seçti; eşleşen satırlar az olduğu için her iki yöntemin sonucu aynıdır.
+
 <!-- Diğer modüller kendi bölümlerini buraya "## Modül X: ..." başlığıyla ekler. -->
