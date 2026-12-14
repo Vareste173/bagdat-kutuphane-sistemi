@@ -4,19 +4,6 @@
 
 BAĞDAT; üyelik, kitap kataloğu, ödünç-iade, çalışma alanı ve etkinlik süreçlerini tek bir PostgreSQL veritabanında birleştiren kütüphane yönetim sistemidir. Sunum, bir üyenin kütüphanedeki temel yolculuğunu gösterir: üyeliği doğrulanır, kitap bulunur ve dolaşım işlemleri yapılır; ardından üye çalışma masası ayırıp etkinliğe kaydolur.
 
-## Sunum sırası ve konuşmacı akışı
-
-Yaklaşık süre: **7-9 dakika**. Ekip, modül sorumlularına göre bölümleri paylaşabilir.
-
-| Süre | Bölüm | Gösterilecek içerik |
-|---|---|---|
-| 0:00-0:45 | Açılış | Kütüphanedeki kitap, ödünç, masa ve etkinlik bilgilerinin tek sistemde izlenmesi ihtiyacı. |
-| 0:45-1:30 | Veri modeli | `docs/er.png` üzerinden dört modül ve temel ilişkiler: üye, kitap nüshası, ödünç, çalışma alanı ve etkinlik. |
-| 1:30-2:15 | Üyelik | Üye ve üyelik tipinin kitap hakkı, ödünç süresi ve masa rezervasyon sınırlarını belirttiğini göster. |
-| 2:15-3:15 | Katalog | Kitap arama görünümünden kitabı, yazarını, kategorisini ve şubedeki rafta nüsha sayısını göster. |
-| 3:15-4:30 | Dolaşım | Ödünç kaydı, son teslim tarihi, iade ve ceza ilişkisinin nasıl tutulduğunu göster. |
-| 4:30-6:15 | Alan ve etkinlik | Aktif üyeye masa rezervasyonu oluştur; etkinlik açıp üyeyi kaydet; sonuçları sorgula. |
-| 6:15-7:00 | Kapanış | Kısıtlar, saklı yordamlar ve raporlamanın sağladığı veri bütünlüğünü özetle. |
 
 ## Demo öncesi hazırlık
 
