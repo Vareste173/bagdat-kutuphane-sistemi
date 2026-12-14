@@ -28,8 +28,8 @@
 \ir 03_modul3/02_seed.sql
 \ir 04_modul4/02_seed.sql
 
--- Ortak görünümler (BAG-25): sql/98_views.sql depoya girince aşağıdaki satırın başındaki -- işaretini kaldırın.
--- \ir 98_views.sql
+--Ortak görünümler (BAG-25): sql/98_views.sql depoya girince aşağıdaki satırın başındaki -- işaretini kaldırın.
+\ir 98_views.sql
 
 -- BAG-22 birleşince yukarıdaki iki satırın başındaki -- işaretini kaldırın.
 \echo '== Roller ve yetkiler (BAG-22): en sonda, tüm nesneler oluştuktan sonra'
