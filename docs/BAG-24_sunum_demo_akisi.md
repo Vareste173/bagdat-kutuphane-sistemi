@@ -5,14 +5,6 @@
 BAĞDAT; üyelik, kitap kataloğu, ödünç-iade, çalışma alanı ve etkinlik süreçlerini tek bir PostgreSQL veritabanında birleştiren kütüphane yönetim sistemidir. Sunum, bir üyenin kütüphanedeki temel yolculuğunu gösterir: üyeliği doğrulanır, kitap bulunur ve dolaşım işlemleri yapılır; ardından üye çalışma masası ayırıp etkinliğe kaydolur.
 
 
-## Demo öncesi hazırlık
-
-1. PostgreSQL test veritabanına Modül 1-4 tablolarını, logic dosyalarını ve örnek verileri sırayla yükleyin.
-2. Modül 2'deki `v_kitap_arama` görünümünün oluşturulduğunu doğrulayın.
-3. Modül 3 ve 4 yordamlarının yüklü olduğunu doğrulayın.
-4. Demo işlemlerini canlı veya ayrı bir test veritabanında yapın; örnek verileri kullanan görev zamanlayıcılarını demo/test sırasında kapalı tutun.
-5. Sorguları önceden bir SQL editöründe açın. Sunum yapan kişinin bilgisayarında PostgreSQL yoksa veritabanını ekip arkadaşlarından biri çalıştırsın ve ekranını paylaşsın.
-
 ## Demo adımları
 
 ### 1. Üyelik bilgisini göster
