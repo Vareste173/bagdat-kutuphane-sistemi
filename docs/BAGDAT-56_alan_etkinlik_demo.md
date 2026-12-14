@@ -4,16 +4,9 @@
 
 Bu bölüm, BAĞDAT kütüphane sisteminde bir üyenin çalışma masası ayırmasını ve bir etkinliğe kaydolmasını gösterir. Bu dosya yalnızca **BAGDAT-56** kapsamındadır; tüm sunum akışı için BAG-24 dosyasına bakılır.
 
-## Demo öncesi
-
-- Modül 1 tabloları ve örnek verileri yüklenmiş olmalı.
-- Modül 4 için sırasıyla `sql/04_modul4/01_ddl.sql`, `02_seed.sql` ve `03_logic.sql` çalıştırılmış olmalı.
-- Demo komutlarını aynı PostgreSQL bağlantısında çalıştırın. İşlemler sonunda `ROLLBACK` ederek örnek değişiklikleri geri alın.
-- Aşağıdaki örneklerde seed verisindeki `uye_id = 1`, `masa_id = 1`, `sube_id = 1`, `salon_id = 2` ve `personel_id = 1` kullanılır.
-
 ## 1. Çalışma masası ayırma
 
-**Sunumda söyle:** “Üye aktif ve üyeliği geçerliyse, aktif bir masa için üyelik tipinin izin verdiği süre kadar rezervasyon yapabilir. Aynı masa veya üye için çakışan zaman aralıkları veritabanında engellenir.”
+ “Üye aktif ve üyeliği geçerliyse, aktif bir masa için üyelik tipinin izin verdiği süre kadar rezervasyon yapabilir. Aynı masa veya üye için çakışan zaman aralıkları veritabanında engellenir.”
 
 Örnek üye ve masanın mevcut durumunu kontrol edin:
 
@@ -55,7 +48,7 @@ LIMIT 1;
 
 ## 2. Etkinlik oluşturup üyeyi kaydetme
 
-**Sunumda söyle:** “Etkinlik oluşturulurken salonun şubeyle eşleşmesi, salon kapasitesi ve aynı salondaki zaman çakışmaları denetlenir. Kayıt yordamı da etkinliğin planlanmış olmasını, üyenin aktifliğini ve kontenjanı kontrol eder.”
+ “Etkinlik oluşturulurken salonun şubeyle eşleşmesi, salon kapasitesi ve aynı salondaki zaman çakışmaları denetlenir. Kayıt yordamı da etkinliğin planlanmış olmasını, üyenin aktifliğini ve kontenjanı kontrol eder.”
 
 Örnek veride şube 1'deki salon 2'nin kapasitesi 25'tir. 20 kişilik etkinliği mevcut seed etkinliklerinden farklı bir tarihe ekleyin:
 
