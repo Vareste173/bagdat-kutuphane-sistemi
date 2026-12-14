@@ -1,0 +1,30 @@
+# Büyük veri dökümleri (indirme bağlantısı data/README.md içinde verilir)
+data/openlibrary/
+data/*.dump
+data/*.json
+data/*.json.gz
+*.gz
+*.zip
+
+# Geçici ve çıktı dosyaları
+*.log
+*.tmp
+*.bak
+sonuc.txt
+tmp/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Gizli bilgiler: depoya girmemeli
+.env
+*.pem
+
+# Editör ve işletim sistemi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
