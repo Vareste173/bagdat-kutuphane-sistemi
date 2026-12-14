@@ -49,3 +49,16 @@ FROM Ayin_Odulleri a
 JOIN Okuma_Istatistikleri o ON o.istatistik_id = a.istatistik_id
 JOIN Uyeler u ON u.uye_id = o.uye_id
 ORDER BY a.verilme_tarihi DESC;
+
+
+-- S6: Salonların anlık doluluk durumu
+SELECT
+    sube_adi,
+    salon_adi,
+    salon_durumu,
+    kapasite,
+    dolu_masa_sayisi,
+    dolu_koltuk_sayisi,
+    doluluk_yuzdesi
+FROM v_salon_doluluk
+ORDER BY doluluk_yuzdesi DESC, salon_adi;
