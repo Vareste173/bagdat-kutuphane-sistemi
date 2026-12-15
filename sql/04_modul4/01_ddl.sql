@@ -229,9 +229,10 @@ BEGIN
              WHERE etkinlik_id = NEW.etkinlik_id
                AND durum = 'Kayıtlı'
                AND (
-                    TG_OP = 'INSERT'
-                    OR etkinlik_id <> OLD.etkinlik_id
-                    OR uye_id <> OLD.uye_id
+                    -- INSERT: uyenin kendi mevcut kaydi ek kontenjan kullanmaz (tekrar kayit ON CONFLICT ile guncellenir)
+                    (TG_OP = 'INSERT' AND uye_id <> NEW.uye_id)
+                    -- UPDATE: guncellenen satirin kendisi sayilmaz
+                    OR (TG_OP = 'UPDATE' AND (etkinlik_id <> OLD.etkinlik_id OR uye_id <> OLD.uye_id))
                );
 
             IF v_kayit_sayisi >= v_kontenjan THEN

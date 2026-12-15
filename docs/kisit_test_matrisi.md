@@ -78,3 +78,48 @@ Testler `tests/modul2/negatif_modul2.sql` içindedir.
 | Kitap_Kopyalari | kitap_id, sube_id, barkod, durum | NOT NULL | 23502 | nusha ... bos | ✅ |
 | Kitap_Kopyalari | kitap_id, sube_id | FK, RESTRICT | 23503 | olmayan / nushali silinemez | ✅ |
 | Kitap_Kopyalari | (raf_id, sube_id) | bileşik FK, RESTRICT | 23503 | olmayan raf / farkli subenin rafi / nushali raf | ✅ |
+# Kısıt test matrisi: Modül 3
+
+Tüm testler `tests/modul3/negatif_modul3.sql` içindedir. Hepsi hatalı veriyi gönderir ve beklenen hata koduyla reddedilmesini bekler.
+
+| Tablo | Kısıt | Tür | Beklenen hata | Test | Durum |
+|---|---|---|---|---|---|
+| Odunc_Islemleri | aynı kopya için tek açık ödünç (ux_kopya_tek_acik_odunc) | KISMİ UNIQUE | 23505 | ayni kopya icin ikinci acik odunc | ✅ |
+| Odunc_Islemleri | durum değer listesi | CHECK | 23514 | odunc durum gecersiz | ✅ |
+| Odunc_Islemleri | iade tarihi ile durum tutarlı | CHECK | 23514 | teslim tarihi dolu ama durum Aktif / durum Iade Edildi ama teslim tarihi bos | ✅ |
+| Odunc_Islemleri | son_teslim_tarihi >= odunc_tarihi | CHECK | 23514 | son teslim < odunc tarihi | ✅ |
+| Odunc_Islemleri | uzatma_sayisi >= 0 | CHECK | 23514 | uzatma_sayisi < 0 | ✅ |
+| Odunc_Islemleri | uye_id, kopya_id, veren_personel_id, son_teslim_tarihi | NOT NULL | 23502 | odunc uye_id / kopya_id / veren personel / son_teslim_tarihi bos | ✅ |
+| Odunc_Islemleri | uye_id, kopya_id, veren ve teslim alan personel | FK | 23503 | odunc: olmayan uye / kopya / veren personel / teslim alan personel | ✅ |
+| Odunc_Islemleri | Ceza kullanıyorsa silinemez | FK (NO ACTION) | 23503 | cezasi olan odunc silinemez | ✅ |
+| Odunc_Uzatmalar | yeni_son_tarih > eski_son_tarih | CHECK | 23514 | uzatma yeni tarih = eski tarih / yeni tarih < eski tarih | ✅ |
+| Odunc_Uzatmalar | eski_son_tarih | NOT NULL | 23502 | uzatma eski_son_tarih bos | ✅ |
+| Odunc_Uzatmalar | odunc_id, personel_id | FK | 23503 | uzatma: olmayan odunc / personel | ✅ |
+| Hasar_Kayitlari | tazminat_tutari >= 0 | CHECK | 23514 | hasar tazminat < 0 | ✅ |
+| Hasar_Kayitlari | hasar_turu değer listesi | CHECK | 23514 | hasar_turu gecersiz | ✅ |
+| Hasar_Kayitlari | hasar_turu | NOT NULL | 23502 | hasar_turu bos | ✅ |
+| Hasar_Kayitlari | kopya_id, personel_id | FK | 23503 | hasar: olmayan kopya / personel | ✅ |
+| Hasar_Kayitlari | (odunc_id, kopya_id) ödünçle eşleşmeli | BİLEŞİK FK | 23503 | hasar: odunc baska kopyaya ait (bilesik FK) | ✅ |
+| Cezalar | ödünç başına tek gecikme cezası (ux_tek_gecikme_cezasi) | KISMİ UNIQUE | 23505 | ayni odunc icin ikinci gecikme cezasi | ✅ |
+| Cezalar | ceza_turu değer listesi | CHECK | 23514 | ceza_turu gecersiz | ✅ |
+| Cezalar | toplam_tutar >= 0 | CHECK | 23514 | ceza toplam_tutar < 0 | ✅ |
+| Cezalar | gecikme_gun >= 0 | CHECK | 23514 | gecikme_gun < 0 | ✅ |
+| Cezalar | tür ve alan tutarlılığı (Gecikme: gün > 0, hasar yok; Hasar/Kayıp: hasar_id dolu) | CHECK | 23514 | gecikme_gun = 0 / bos; gecikme cezasina hasar baglanamaz; hasar cezasi hasar_id olmadan | ✅ |
+| Cezalar | odeme_durumu değer listesi | CHECK | 23514 | odeme_durumu gecersiz | ✅ |
+| Cezalar | son_odeme_tarihi >= olusma_tarihi | CHECK | 23514 | son_odeme_tarihi < olusma_tarihi | ✅ |
+| Cezalar | toplam_tutar | NOT NULL | 23502 | ceza toplam_tutar bos | ✅ |
+| Cezalar | odunc_id | FK | 23503 | ceza: olmayan odunc | ✅ |
+| Cezalar | (hasar_id, odunc_id) hasarla eşleşmeli | BİLEŞİK FK | 23503 | ceza: baska oduncun hasari (bilesik FK) | ✅ |
+| Cezalar | Ödemesi varsa silinemez | FK (NO ACTION) | 23503 | odemesi olan ceza silinemez | ✅ |
+| Ceza_Odemeleri | makbuz_no | UNIQUE | 23505 | makbuz_no tekrar | ✅ |
+| Ceza_Odemeleri | tutar > 0 | CHECK | 23514 | odeme tutari = 0 / < 0 | ✅ |
+| Ceza_Odemeleri | odeme_yontemi değer listesi | CHECK | 23514 | odeme_yontemi gecersiz | ✅ |
+| Ceza_Odemeleri | makbuz_no | NOT NULL | 23502 | odeme makbuz_no bos | ✅ |
+| Ceza_Odemeleri | ceza_id, personel_id | FK | 23503 | odeme: olmayan ceza / personel | ✅ |
+| Kitap_Rezervasyonlari | üye başına kitap için tek aktif rezervasyon (ux_rezervasyon_tek_aktif) | KISMİ UNIQUE | 23505 | ayni uye ayni kitap ikinci aktif rezervasyon | ✅ |
+| Kitap_Rezervasyonlari | durum değer listesi | CHECK | 23514 | rezervasyon durum gecersiz | ✅ |
+| Kitap_Rezervasyonlari | Hazır ise kopya ve son alma zamanı dolu; Beklemede ise boş | CHECK | 23514 | Hazir ama kopya bos / son_alma_zamani bos; Beklemede ama kopya dolu | ✅ |
+| Kitap_Rezervasyonlari | uye_id, kitap_id | FK | 23503 | rezervasyon: olmayan uye / kitap | ✅ |
+| Kitap_Rezervasyonlari | (ayrilan_kopya_id, kitap_id) kopyayla eşleşmeli | BİLEŞİK FK | 23503 | rezervasyon: ayrilan kopya baska kitaba ait (bilesik FK) | ✅ |
+
+Testsiz kısıt kalmadı. Anahtar (PRIMARY KEY) ve `(odunc_id, kopya_id)` benzersizliği ayrıca test edilmedi; kimlik sütunları otomatik üretilir (GENERATED ALWAYS).
