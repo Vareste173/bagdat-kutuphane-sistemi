@@ -69,4 +69,82 @@ BEGIN
     END IF;
     RAISE NOTICE 'OK: ceza ödendikten sonra yeni ödünç verilebiliyor';
 END $$;
+
+DO $$
+DECLARE
+    v_uye INTEGER; v_uye2 INTEGER; v_masa INTEGER;
+    v_yil INTEGER := EXTRACT(YEAR FROM CURRENT_DATE)::INTEGER;
+    v_ay  INTEGER := EXTRACT(MONTH FROM CURRENT_DATE)::INTEGER;
+    s RECORD; n BIGINT; beklenen_kitap BIGINT; v_reddedildi BOOLEAN := FALSE;
+BEGIN
+    SELECT uye_id INTO v_uye  FROM Uyeler WHERE eposta = 'demo@ornek.invalid';
+    SELECT uye_id INTO v_uye2 FROM Uyeler WHERE eposta = 'demo2@ornek.invalid';
+    SELECT masa_id INTO v_masa FROM Masalar WHERE masa_numarasi = 'DEMO-M1';
+    IF v_uye IS NULL OR v_uye2 IS NULL OR v_masa IS NULL THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: Adım 5-6 demo kayıtları (üyeler, masa) bulunamadı';
+    END IF;
+
+    -- Adım 5: rezervasyon tamamlandı; çakışan ikinci üyenin rezervasyonu reddedildi
+    SELECT COUNT(*) INTO n FROM Masa_Rezervasyonlari
+     WHERE uye_id = v_uye AND masa_id = v_masa AND durum = 'Tamamlandı'
+       AND baslangic_saati = CURRENT_DATE + TIME '09:00' AND bitis_saati = CURRENT_DATE + TIME '11:00';
+    IF n <> 1 THEN RAISE EXCEPTION 'TEST BASARISIZ: demo üyenin tamamlanmış masa rezervasyonu 1 olmalı, bulunan %', n; END IF;
+    SELECT COUNT(*) INTO n FROM Masa_Rezervasyonlari WHERE uye_id = v_uye2;
+    IF n <> 0 THEN RAISE EXCEPTION 'TEST BASARISIZ: çakışan ikinci üyenin rezervasyonu kabul edilmiş (%)', n; END IF;
+    RAISE NOTICE 'OK: demo Adım 5 (masa rezervasyonu, çakışma engeli) beklenen sonucu veriyor';
+
+    -- Adım 6: istatistik, bağımsız hesapla karşılaştırılır
+    SELECT * INTO s FROM Okuma_Istatistikleri WHERE uye_id = v_uye AND yil = v_yil AND ay = v_ay;
+    IF NOT FOUND THEN RAISE EXCEPTION 'TEST BASARISIZ: demo üyenin aylık istatistiği yok'; END IF;
+    SELECT COUNT(*) INTO beklenen_kitap FROM Odunc_Islemleri
+     WHERE uye_id = v_uye
+       AND odunc_tarihi >= date_trunc('month', CURRENT_DATE)::date
+       AND odunc_tarihi <  (date_trunc('month', CURRENT_DATE) + INTERVAL '1 month')::date;
+    IF beklenen_kitap NOT IN (2, 3) THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: bu ay verilen ödünç sayısı 2 ya da 3 olmalı, bulunan %', beklenen_kitap;
+    END IF;
+    IF s.alinan_kitap_sayisi <> beklenen_kitap OR s.zamaninda_iade_sayisi <> 0 OR s.geciken_iade_sayisi <> 1
+       OR s.masa_kullanim_saati <> 2 OR s.etkinlik_katilim_sayisi <> 1
+       OR s.puan <> s.alinan_kitap_sayisi * 10 - 3 + 2 + 5 THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: istatistik beklenen (%, 0, 1, 2.00, 1, %), bulunan (%, %, %, %, %, %)',
+            beklenen_kitap, beklenen_kitap * 10 + 4,
+            s.alinan_kitap_sayisi, s.zamaninda_iade_sayisi, s.geciken_iade_sayisi,
+            s.masa_kullanim_saati, s.etkinlik_katilim_sayisi, s.puan;
+    END IF;
+    RAISE NOTICE 'OK: demo Adım 6 (etkinlik kaydı ve aylık istatistik) beklenen sonucu veriyor';
+
+    -- Ödüller: ödül türü başına en fazla 1 kayıt; ödülü alan, kendi ölçütünde ayın en yükseği olmalı
+    IF EXISTS (SELECT 1 FROM Ayin_Odulleri a JOIN Okuma_Istatistikleri i ON i.istatistik_id = a.istatistik_id
+                WHERE i.yil = v_yil AND i.ay = v_ay GROUP BY a.odul_turu HAVING COUNT(*) > 1) THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: bir ödül türü birden fazla kişiye verilmiş';
+    END IF;
+    SELECT COUNT(*) INTO n FROM Ayin_Odulleri a JOIN Okuma_Istatistikleri i ON i.istatistik_id = a.istatistik_id
+     WHERE i.yil = v_yil AND i.ay = v_ay AND a.odul_turu = 'Ayın Okuru'
+       AND i.alinan_kitap_sayisi = (SELECT MAX(alinan_kitap_sayisi) FROM Okuma_Istatistikleri WHERE yil = v_yil AND ay = v_ay);
+    IF n <> 1 THEN RAISE EXCEPTION 'TEST BASARISIZ: Ayın Okuru ödülü ayın en çok kitap alan üyesine verilmeliydi'; END IF;
+    SELECT COUNT(*) INTO n FROM Ayin_Odulleri a JOIN Okuma_Istatistikleri i ON i.istatistik_id = a.istatistik_id
+     WHERE i.yil = v_yil AND i.ay = v_ay AND a.odul_turu = 'En Aktif Salon Kullanıcısı'
+       AND i.masa_kullanim_saati = (SELECT MAX(masa_kullanim_saati) FROM Okuma_Istatistikleri WHERE yil = v_yil AND ay = v_ay);
+    IF n <> 1 THEN RAISE EXCEPTION 'TEST BASARISIZ: En Aktif Salon Kullanıcısı ödülü en çok masa kullanan üyeye verilmeliydi'; END IF;
+    SELECT COUNT(*) INTO n FROM Ayin_Odulleri a JOIN Okuma_Istatistikleri i ON i.istatistik_id = a.istatistik_id
+     WHERE i.yil = v_yil AND i.ay = v_ay AND a.odul_turu = 'En Düzenli Üye'
+       AND (i.geciken_iade_sayisi <> 0 OR i.zamaninda_iade_sayisi = 0
+            OR i.zamaninda_iade_sayisi < (SELECT COALESCE(MAX(zamaninda_iade_sayisi), 0) FROM Okuma_Istatistikleri
+                                           WHERE yil = v_yil AND ay = v_ay AND geciken_iade_sayisi = 0));
+    IF n <> 0 THEN RAISE EXCEPTION 'TEST BASARISIZ: En Düzenli Üye ödülü kurala uymayan üyeye verilmiş'; END IF;
+    RAISE NOTICE 'OK: demo Adım 6 (ayın ödülleri) beklenen sonucu veriyor';
+
+    -- Çakışma kuralı ayrıca yeniden denenir (önceki rezervasyon tamamlandığı için yeni bir saat dilimiyle)
+    PERFORM sp_masa_rezervasyon_olustur(v_uye, v_masa, CURRENT_DATE + TIME '18:00', CURRENT_DATE + TIME '19:00');
+    BEGIN
+        PERFORM sp_masa_rezervasyon_olustur(v_uye2, v_masa, CURRENT_DATE + TIME '18:30', CURRENT_DATE + TIME '19:30');
+    EXCEPTION WHEN exclusion_violation THEN
+        v_reddedildi := TRUE;
+    END;
+    IF NOT v_reddedildi THEN
+        RAISE EXCEPTION 'TEST BASARISIZ: çakışan masa rezervasyonu exclusion_violation ile reddedilmedi';
+    END IF;
+    RAISE NOTICE 'OK: çakışan masa rezervasyonu exclusion_violation ile reddedildi';
+END $$;
+
 ROLLBACK;
