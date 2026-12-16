@@ -47,6 +47,37 @@ Tüm testler `tests/modul1/negatif_modul1.sql` içindedir. Hepsi hatalı veriyi 
 
 Testsiz kısıt kalmadı. Anahtar (PRIMARY KEY) tekrarı ayrıca test edilmedi; kimlik sütunları otomatik üretilir.
 
+# Kısıt test matrisi: Modül 2
+
+Testler `tests/modul2/negatif_modul2.sql` içindedir.
+
+| Tablo | Kısıt | Tür | Beklenen hata | Test | Durum |
+|---|---|---|---|---|---|
+| Yayinevleri | yayinevi_adi | UNIQUE, NOT NULL | 23505, 23502 | yayinevi adi tekrar / bos | ✅ |
+| Kategoriler | (ust_kategori_id, kategori_adi), kök adı | UNIQUE | 23505 | alt / kok kategori adi tekrar | ✅ |
+| Kategoriler | kendi üstü olamaz | CHECK | 23514 | kategori kendi ustu | ✅ |
+| Kategoriler | kategori_adi | NOT NULL | 23502 | kategori adi bos | ✅ |
+| Kategoriler | ust_kategori_id | FK, RESTRICT | 23503 | olmayan ust kategori / alt kategorili silinemez | ✅ |
+| Yazarlar | olum_yili >= dogum_yili | CHECK | 23514 | olum yili < dogum yili | ✅ |
+| Yazarlar | ad, soyad | NOT NULL | 23502 | yazar adi / soyadi bos | ✅ |
+| Kitaplar | isbn | UNIQUE | 23505 | isbn tekrar | ✅ |
+| Kitaplar | basim_yili, sayfa_sayisi, baski_no | CHECK | 23514 | basim yili / sayfa / baski testleri | ✅ |
+| Kitaplar | kitap_adi, yayinevi_id, kategori_id | NOT NULL | 23502 | kitap ... bos | ✅ |
+| Kitaplar | yayinevi_id, kategori_id | FK, RESTRICT | 23503 | olmayan / kitapli silinemez | ✅ |
+| Kitap_Yazar | (kitap_id, yazar_id) | PK, NOT NULL | 23505, 23502 | kitap-yazar tekrar / bos | ✅ |
+| Kitap_Yazar | yazar_sirasi, katki_turu | CHECK | 23514 | yazar sirasi 0 / katki turu gecersiz | ✅ |
+| Kitap_Yazar | kitap_id, yazar_id | FK, RESTRICT | 23503 | olmayan kitap-yazar / kitapli yazar silinemez | ✅ |
+| Raflar | (sube_id, raf_kodu) | UNIQUE | 23505 | ayni subede raf kodu tekrar | ✅ |
+| Raflar | uq_raf_id_sube | UNIQUE | yapı kontrolü | bilesik UNIQUE | ✅ |
+| Raflar | kapasite > 0 | CHECK | 23514 | raf kapasitesi 0 | ✅ |
+| Raflar | sube_id, raf_kodu | NOT NULL | 23502 | raf sube / kodu bos | ✅ |
+| Raflar | sube_id | FK, RESTRICT | 23503 | raf olmayan sube / rafli sube silinemez | ✅ |
+| Kitap_Kopyalari | barkod | UNIQUE | 23505 | barkod tekrar | ✅ |
+| Kitap_Kopyalari | uq_kopya_id_kitap | UNIQUE | yapı kontrolü | bilesik UNIQUE | ✅ |
+| Kitap_Kopyalari | durum, edinme_turu, fiyat | CHECK | 23514 | durum / edinme / fiyat testleri | ✅ |
+| Kitap_Kopyalari | kitap_id, sube_id, barkod, durum | NOT NULL | 23502 | nusha ... bos | ✅ |
+| Kitap_Kopyalari | kitap_id, sube_id | FK, RESTRICT | 23503 | olmayan / nushali silinemez | ✅ |
+| Kitap_Kopyalari | (raf_id, sube_id) | bileşik FK, RESTRICT | 23503 | olmayan raf / farkli subenin rafi / nushali raf | ✅ |
 # Kısıt test matrisi: Modül 3
 
 Tüm testler `tests/modul3/negatif_modul3.sql` içindedir. Hepsi hatalı veriyi gönderir ve beklenen hata koduyla reddedilmesini bekler.
