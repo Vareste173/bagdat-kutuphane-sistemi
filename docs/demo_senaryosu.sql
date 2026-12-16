@@ -192,3 +192,91 @@ SELECT kk.barkod, o.durum, o.son_teslim_tarihi, o.uzatma_sayisi
  ORDER BY kk.barkod;
 -- Beklenen çıktı: 3 satır; DEMO-D1 'Aktif' (uzatma_sayisi 3, bugün + 60),
 --                 DEMO-D2 'İade Edildi', DEMO-D3 'Aktif' (bugün + 15).
+
+-- ===== Alan ve etkinlik adımları (Adım 5-6) [BAG-29] =====
+
+-- ---------------------------------------------------------------------
+-- Adım 5: masa rezervasyonu ve çakışma
+-- ---------------------------------------------------------------------
+\echo '== Hazırlık: DEMO_SUBE şubesinde bir çalışma salonu ve bir masa'
+INSERT INTO Calisma_Salonlari (sube_id, salon_adi, kapasite)
+SELECT sube_id, 'DEMO_SALON', 10 FROM Subeler WHERE sube_adi = 'DEMO_SUBE';
+INSERT INTO Masalar (salon_id, masa_numarasi, koltuk_sayisi, priz_var_mi)
+SELECT salon_id, 'DEMO-M1', 4, TRUE FROM Calisma_Salonlari WHERE salon_adi = 'DEMO_SALON';
+SELECT masa_id AS masa FROM Masalar WHERE masa_numarasi = 'DEMO-M1' \gset
+
+\echo '== Adım 5a: demo üye masayı bugün 09:00-11:00 için ayırtır (sp_masa_rezervasyon_olustur)'
+SELECT sp_masa_rezervasyon_olustur(:uye, :masa, CURRENT_DATE + TIME '09:00', CURRENT_DATE + TIME '11:00') AS rezervasyon1 \gset
+SELECT r.rezervasyon_id, m.masa_numarasi, r.baslangic_saati, r.bitis_saati, r.durum
+  FROM Masa_Rezervasyonlari r JOIN Masalar m ON m.masa_id = r.masa_id
+ WHERE r.rezervasyon_id = :rezervasyon1;
+-- Beklenen çıktı: 1 satır; masa_numarasi 'DEMO-M1', baslangic_saati bugün 09:00, bitis_saati bugün 11:00, durum 'Aktif'.
+
+\echo '== Adım 5b: ikinci bir üye aynı masayı çakışan saatlere ister, engellenir'
+INSERT INTO Uyeler (uyelik_tipi_id, ad, soyad, eposta, sifre_hash)
+SELECT uyelik_tipi_id, 'Demo', 'Misafir', 'demo2@ornek.invalid', 'demo-sifre-hash'
+  FROM Uyelik_Tipleri WHERE tip_adi = 'Öğrenci';
+DO $$
+BEGIN
+    PERFORM sp_masa_rezervasyon_olustur(
+        (SELECT uye_id FROM Uyeler WHERE eposta = 'demo2@ornek.invalid'),
+        (SELECT masa_id FROM Masalar WHERE masa_numarasi = 'DEMO-M1'),
+        CURRENT_DATE + TIME '10:00', CURRENT_DATE + TIME '12:00');
+EXCEPTION WHEN exclusion_violation THEN
+    RAISE NOTICE 'ENGEL (beklenen): %', SQLERRM;
+END $$;
+-- Beklenen çıktı: NOTICE:  ENGEL (beklenen): conflicting key value violates exclusion constraint "ex_masa_rezervasyon_cakismaz"
+
+\echo '== Adım 5c: demo üye masaya girer ve çalışmayı tamamlar'
+UPDATE Masa_Rezervasyonlari SET durum = 'Tamamlandı', giris_zamani = baslangic_saati
+ WHERE rezervasyon_id = :rezervasyon1;
+SELECT rezervasyon_id, durum, giris_zamani FROM Masa_Rezervasyonlari WHERE rezervasyon_id = :rezervasyon1;
+-- Beklenen çıktı: 1 satır; durum 'Tamamlandı', giris_zamani bugün 09:00.
+
+-- ---------------------------------------------------------------------
+-- Adım 6: etkinlik kaydı, ay sonu istatistik ve ödül
+-- ---------------------------------------------------------------------
+\echo '== Adım 6a: personel bir etkinlik açar, demo üye kaydolur (sp_etkinlik_kayit_ol)'
+INSERT INTO Etkinlikler (sube_id, salon_id, olusturan_personel_id, baslik, baslangic_zamani, bitis_zamani, kontenjan)
+SELECT c.sube_id, c.salon_id, :personel, 'DEMO_ETKINLIK', CURRENT_DATE + TIME '14:00', CURRENT_DATE + TIME '15:00', 5
+  FROM Calisma_Salonlari c WHERE c.salon_adi = 'DEMO_SALON';
+SELECT etkinlik_id AS etkinlik FROM Etkinlikler WHERE baslik = 'DEMO_ETKINLIK' \gset
+SELECT sp_etkinlik_kayit_ol(:etkinlik, :uye) AS kayit;
+SELECT e.baslik, u.eposta, k.durum, k.katildi_mi
+  FROM Etkinlik_Katilimcilari k
+  JOIN Etkinlikler e ON e.etkinlik_id = k.etkinlik_id
+  JOIN Uyeler u ON u.uye_id = k.uye_id
+ WHERE k.etkinlik_id = :etkinlik;
+-- Beklenen çıktı: 1 satır; baslik 'DEMO_ETKINLIK', eposta 'demo@ornek.invalid', durum 'Kayıtlı', katildi_mi f.
+
+\echo '== Adım 6b: etkinlik yapılır, üyenin katılımı işaretlenir'
+UPDATE Etkinlikler SET durum = 'Tamamlandı' WHERE etkinlik_id = :etkinlik;
+UPDATE Etkinlik_Katilimcilari SET katildi_mi = TRUE WHERE etkinlik_id = :etkinlik AND uye_id = :uye;
+SELECT e.durum AS etkinlik_durumu, k.katildi_mi
+  FROM Etkinlikler e JOIN Etkinlik_Katilimcilari k ON k.etkinlik_id = e.etkinlik_id
+ WHERE e.etkinlik_id = :etkinlik AND k.uye_id = :uye;
+-- Beklenen çıktı: 1 satır; etkinlik_durumu 'Tamamlandı', katildi_mi t.
+
+\echo '== Adım 6c: ay sonu, bu ayın istatistikleri hesaplanır (sp_aylik_istatistik_guncelle)'
+SELECT EXTRACT(YEAR FROM CURRENT_DATE)::int AS yil, EXTRACT(MONTH FROM CURRENT_DATE)::int AS ay \gset
+SELECT sp_aylik_istatistik_guncelle(:yil, :ay) AS hesaplanan_uye_sayisi;
+-- Beklenen çıktı: 1 satır; hesaplanan_uye_sayisi = sistemdeki toplam üye sayısı.
+SELECT u.eposta, i.alinan_kitap_sayisi, i.zamaninda_iade_sayisi, i.geciken_iade_sayisi,
+       i.masa_kullanim_saati, i.etkinlik_katilim_sayisi, i.puan
+  FROM Okuma_Istatistikleri i JOIN Uyeler u ON u.uye_id = i.uye_id
+ WHERE u.eposta = 'demo@ornek.invalid' AND i.yil = :yil AND i.ay = :ay;
+-- Beklenen çıktı: 1 satır; alinan_kitap_sayisi 2 (ayın 21. gününden sonra 3, çünkü DEMO-D2 20 gün önce alınmıştı),
+--   zamaninda_iade_sayisi 0, geciken_iade_sayisi 1, masa_kullanim_saati 2.00, etkinlik_katilim_sayisi 1,
+--   puan = kitap x 10 - 3 + 2 + 5 = 24 (kitap sayısı 3 ise 34).
+
+\echo '== Adım 6d: ayın ödülleri verilir (sp_ayin_odullerini_ver)'
+SELECT sp_ayin_odullerini_ver(:yil, :ay) AS verilen_odul_sayisi;
+SELECT a.odul_turu, u.eposta, i.alinan_kitap_sayisi, i.masa_kullanim_saati
+  FROM Ayin_Odulleri a
+  JOIN Okuma_Istatistikleri i ON i.istatistik_id = a.istatistik_id
+  JOIN Uyeler u ON u.uye_id = i.uye_id
+ WHERE i.yil = :yil AND i.ay = :ay
+ ORDER BY a.odul_turu;
+-- Beklenen çıktı: ödül türü başına en fazla 1 satır (en fazla 3 satır). Ödülü alan üye, kendi ölçütünde
+--   ayın en yüksek değerine sahiptir; ödül sahipleri örnek verideki diğer üyelerin bu ayki hareketlerine de bağlıdır.
+--   'En Düzenli Üye' ödülünü demo üye alamaz: bu ay gecikmeli iadesi vardır.
