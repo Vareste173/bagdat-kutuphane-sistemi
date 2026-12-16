@@ -1,7 +1,7 @@
 -- BAG-29 | Demo senaryosu Adım 1-2 testi: bölüm hatasız çalışmalı ve sonuçlar "Beklenen çıktı" yorumlarıyla eşleşmeli.
 -- Depo kökünden çalıştırılmalı (docs/demo_senaryosu_modul1.sql dosyasını kendisi çağırır). Sonunda ROLLBACK yapılır.
 BEGIN;
-\i docs/demo_senaryosu_modul1.sql
+\i sql/01_modul1/08_demo_senaryosu.sql
 DO $$
 DECLARE
     r RECORD; n BIGINT;
