@@ -167,3 +167,103 @@ SELECT 'indeksli' AS durum, * FROM pg_temp.olc($q$SELECT odunc_id, uye_id, kopya
 -- Ölçüm bitti: geçici kaldırılan mevcut indeks geri kurulur.
 CREATE UNIQUE INDEX ux_kopya_tek_acik_odunc ON odunc_islemleri (kopya_id) WHERE teslim_edildigi_tarih IS NULL;
 -- DELETE FROM odunc_islemleri WHERE uzatma_sayisi = 99;   -- istenirse geçici veri silinir
+
+-- ===== Modül 4 performans ölçümü =====
+-- Ölçülen sorgular: bir masanın belirli bir gündeki rezervasyonları.
+--   A) tarih aralığı sorgusu (baslangic_saati aralığı, durum süzgeci yok)
+--   B) çakışma sorgusu (EXCLUDE kısıtının ifadesiyle aynı: durum IN (...) AND tsrange(...) && tsrange(...))
+-- Soru: mevcut EXCLUDE (GiST) indeksleri bu sorgulara yardım ediyor mu? Yardım etmiyorsa ayrı bir B-tree indeksi önerilir.
+-- Yeni indeks: ix_masa_rez_masa_baslangic = B-tree (masa_id, baslangic_saati). Yalnızca bu perf veritabanında kurulur.
+
+DO $$
+BEGIN
+    IF current_database() NOT LIKE '%perf%' THEN
+        RAISE EXCEPTION 'Bu betik yalnızca ayrı bir performans veritabanında çalışır (bagdat_perf gibi). Şu anki: %', current_database();
+    END IF;
+END $$;
+
+CREATE OR REPLACE FUNCTION pg_temp.olc(sorgu TEXT, tekrar INT DEFAULT 5)
+RETURNS TABLE (plan_dugumleri TEXT, medyan_ms NUMERIC, en_iyi_ms NUMERIC)
+LANGUAGE plpgsql AS $$
+DECLARE j JSON; sureler NUMERIC[] := '{}'; i INT;
+BEGIN
+    EXECUTE 'EXPLAIN (ANALYZE, FORMAT JSON) ' || sorgu INTO j;                -- ısınma turu
+    FOR i IN 1..tekrar LOOP
+        EXECUTE 'EXPLAIN (ANALYZE, FORMAT JSON) ' || sorgu INTO j;
+        sureler := sureler || (j->0->>'Execution Time')::NUMERIC;
+    END LOOP;
+    plan_dugumleri := (SELECT string_agg(DISTINCT m[1], ', ')
+                         FROM regexp_matches(j::text, '"Node Type": *"([^"]+)"', 'g') AS m);
+    SELECT (percentile_cont(0.5) WITHIN GROUP (ORDER BY x))::NUMERIC(12,3), (min(x))::NUMERIC(12,3)
+      INTO medyan_ms, en_iyi_ms FROM unnest(sureler) AS x;
+    RETURN NEXT;
+END $$;
+
+\echo '== Geçici veri üretimi: 100 bin masa rezervasyonu (2100 yılından başlar; tekrar çalıştırmada silinip yeniden üretilir)'
+DELETE FROM Masa_Rezervasyonlari WHERE baslangic_saati >= TIMESTAMP '2100-01-01';
+DO $$
+DECLARE nu INTEGER; nm INTEGER;
+BEGIN
+    SELECT count(*) INTO nu FROM Uyeler WHERE durum = 'Aktif';
+    SELECT count(*) INTO nm FROM Masalar;
+    IF nm = 0 OR nu < nm THEN
+        RAISE EXCEPTION 'Veri üretimi için en az bir masa ve masa sayısından çok aktif üye gerekir (aktif üye %, masa %)', nu, nm;
+    END IF;
+END $$;
+-- Her masa için ardışık 1 saatlik, birbirine değen ama çakışmayan aralıklar; aynı anda farklı üyeler (kısıtlar ihlal edilmez).
+WITH u AS (SELECT array_agg(uye_id ORDER BY uye_id) AS a FROM Uyeler WHERE durum = 'Aktif'),
+     m AS (SELECT array_agg(masa_id ORDER BY masa_id) AS a FROM Masalar)
+INSERT INTO Masa_Rezervasyonlari (uye_id, masa_id, baslangic_saati, bitis_saati, durum)
+SELECT u.a[1 + g % array_length(u.a, 1)],
+       m.a[1 + g % array_length(m.a, 1)],
+       TIMESTAMP '2100-01-01' + (g / array_length(m.a, 1)) * INTERVAL '1 hour',
+       TIMESTAMP '2100-01-01' + (g / array_length(m.a, 1)) * INTERVAL '1 hour' + INTERVAL '1 hour',
+       'Aktif'
+  FROM u, m, generate_series(0, 99999) AS g;
+ANALYZE Masa_Rezervasyonlari;
+SELECT count(*) AS toplam_rezervasyon,
+       count(*) FILTER (WHERE masa_id = (SELECT min(masa_id) FROM Masalar)
+                          AND baslangic_saati >= TIMESTAMP '2100-02-01' AND baslangic_saati < TIMESTAMP '2100-02-02') AS secilen_masa_gunluk_satir
+  FROM Masa_Rezervasyonlari;
+
+\echo '== 1) YALNIZCA MEVCUT İNDEKSLERLE (PRIMARY KEY + iki EXCLUDE GiST indeksi)'
+DROP INDEX IF EXISTS ix_masa_rez_masa_baslangic;
+ANALYZE Masa_Rezervasyonlari;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT rezervasyon_id, uye_id, baslangic_saati, bitis_saati FROM Masa_Rezervasyonlari
+ WHERE masa_id = (SELECT min(masa_id) FROM Masalar)
+   AND baslangic_saati >= TIMESTAMP '2100-02-01' AND baslangic_saati < TIMESTAMP '2100-02-02'
+ ORDER BY baslangic_saati;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT rezervasyon_id, uye_id, baslangic_saati, bitis_saati FROM Masa_Rezervasyonlari
+ WHERE masa_id = (SELECT min(masa_id) FROM Masalar)
+   AND durum IN ('Aktif', 'Giriş Yapıldı')
+   AND tsrange(baslangic_saati, bitis_saati) && tsrange(TIMESTAMP '2100-02-01', TIMESTAMP '2100-02-02');
+SELECT 'mevcut indeksler' AS durum, 'A: tarih araligi' AS sorgu, * FROM pg_temp.olc($q$SELECT rezervasyon_id, uye_id, baslangic_saati, bitis_saati FROM Masa_Rezervasyonlari WHERE masa_id = (SELECT min(masa_id) FROM Masalar) AND baslangic_saati >= TIMESTAMP '2100-02-01' AND baslangic_saati < TIMESTAMP '2100-02-02' ORDER BY baslangic_saati$q$)
+UNION ALL
+SELECT 'mevcut indeksler', 'B: cakisma (tsrange)', * FROM pg_temp.olc($q$SELECT rezervasyon_id, uye_id, baslangic_saati, bitis_saati FROM Masa_Rezervasyonlari WHERE masa_id = (SELECT min(masa_id) FROM Masalar) AND durum IN ('Aktif', 'Giriş Yapıldı') AND tsrange(baslangic_saati, bitis_saati) && tsrange(TIMESTAMP '2100-02-01', TIMESTAMP '2100-02-02')$q$);
+
+\echo '== 2) Yeni B-tree indeksi kuruluyor: (masa_id, baslangic_saati)'
+CREATE INDEX ix_masa_rez_masa_baslangic ON Masa_Rezervasyonlari (masa_id, baslangic_saati);
+ANALYZE Masa_Rezervasyonlari;
+SELECT pg_size_pretty(pg_relation_size('masa_rezervasyonlari')) AS tablo_boyutu,
+       pg_size_pretty(pg_relation_size('ix_masa_rez_masa_baslangic')) AS yeni_btree_boyutu,
+       pg_size_pretty(pg_relation_size('ex_masa_rezervasyon_cakismaz')) AS exclude_gist_boyutu;
+
+\echo '== 3) YENİ İNDEKSLE'
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT rezervasyon_id, uye_id, baslangic_saati, bitis_saati FROM Masa_Rezervasyonlari
+ WHERE masa_id = (SELECT min(masa_id) FROM Masalar)
+   AND baslangic_saati >= TIMESTAMP '2100-02-01' AND baslangic_saati < TIMESTAMP '2100-02-02'
+ ORDER BY baslangic_saati;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT rezervasyon_id, uye_id, baslangic_saati, bitis_saati FROM Masa_Rezervasyonlari
+ WHERE masa_id = (SELECT min(masa_id) FROM Masalar)
+   AND durum IN ('Aktif', 'Giriş Yapıldı')
+   AND tsrange(baslangic_saati, bitis_saati) && tsrange(TIMESTAMP '2100-02-01', TIMESTAMP '2100-02-02');
+SELECT 'yeni indeksle' AS durum, 'A: tarih araligi' AS sorgu, * FROM pg_temp.olc($q$SELECT rezervasyon_id, uye_id, baslangic_saati, bitis_saati FROM Masa_Rezervasyonlari WHERE masa_id = (SELECT min(masa_id) FROM Masalar) AND baslangic_saati >= TIMESTAMP '2100-02-01' AND baslangic_saati < TIMESTAMP '2100-02-02' ORDER BY baslangic_saati$q$)
+UNION ALL
+SELECT 'yeni indeksle', 'B: cakisma (tsrange)', * FROM pg_temp.olc($q$SELECT rezervasyon_id, uye_id, baslangic_saati, bitis_saati FROM Masa_Rezervasyonlari WHERE masa_id = (SELECT min(masa_id) FROM Masalar) AND durum IN ('Aktif', 'Giriş Yapıldı') AND tsrange(baslangic_saati, bitis_saati) && tsrange(TIMESTAMP '2100-02-01', TIMESTAMP '2100-02-02')$q$);
+
+-- Ölçüm bitti: üretilen geçici veri istenirse silinir (perf veritabanı zaten ayrıdır).
+-- DELETE FROM Masa_Rezervasyonlari WHERE baslangic_saati >= TIMESTAMP '2100-01-01';
