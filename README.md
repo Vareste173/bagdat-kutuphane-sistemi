@@ -173,6 +173,108 @@ Her görev için aynı akış izlenir:
 
 ✅ tamamlandı · 🟨 devam ediyor · ⬜ başlanmadı
 
+## 🖥️ Demo: Docker + Adminer Ekran Görüntüleri
+
+`docker compose up -d` ile ayağa kaldırılan PostgreSQL 16 üzerinde Adminer (`http://localhost:8080`) kullanılarak gösterilmiştir. Aşağıdaki her görüntü, altındaki sorgunun gerçek çıktısıdır.
+### 1) Üyelik kuralları kodda değil veride
+
+<img width="1895" height="905" alt="image" src="https://github.com/user-attachments/assets/8b7eea85-f4d8-4500-aaa6-293b737eca80" />
+
+```sql
+SELECT tip_adi, max_kitap_hakki, max_odunc_gun, max_uzatma_sayisi, gunluk_ceza_tutari
+FROM Uyelik_Tipleri ORDER BY uyelik_tipi_id;
+```
+
+**Sorgunun amacı:** Kitap hakkı, ödünç süresi, uzatma sayısı ve günlük ceza gibi kuralların programın içinde değil `Uyelik_Tipleri` tablosunda tutulduğunu göstermek. Kural değişirse kod değil tek satır güncellenir.
+
+**Çıktı neden doğru:** Tabloda `02_seed.sql` ile eklenen üç tip var ve değerler seed dosyasıyla birebir aynı: Öğrenci (3 kitap, 15 gün, 3 uzatma, günlük 1,50), Akademisyen (10 kitap, 30 gün, 5 uzatma, günlük 1,00), Misafir (2 kitap, 7 gün, uzatma yok, günlük 2,00). Tablodaki `CHECK` kısıtları sıfır veya negatif değer girilmesini engeller.
+
+---
+
+### 2) Üye başına tek aktif kütüphane kartı
+
+<img width="1888" height="822" alt="image" src="https://github.com/user-attachments/assets/e6c98049-4cff-4ef6-83ca-766ecaaf7ef2" />
+
+
+```sql
+SELECT uye_id, barkod_no, durum FROM Kutuphane_Kartlari WHERE uye_id = 1;
+```
+
+**Sorgunun amacı:** Bir üyenin kayıp kartı geçmişte saklanırken aynı anda yalnızca bir `Aktif` kartı olabileceğini göstermek. Bu kural, `WHERE durum = 'Aktif'` koşullu **kısmi benzersiz indeksle** (`ux_kart_tek_aktif`) sağlanır.
+
+**Çıktı neden doğru:** Üye 1'in iki kartı var: `KART-1001` (Aktif) ve `ESKI-1001` (Kayıp). Seed verisi ilk 5 üyeye eski bir kayıp kart ekler. Aynı üyeye ikinci bir aktif kart eklenmeye çalışılırsa `duplicate key value violates unique constraint "ux_kart_tek_aktif"` hatasıyla reddedilir; kayıp kart ise indeksin kapsamı dışında olduğu için sorun çıkarmaz.
+
+---
+
+### 3) Denetim tetikleyicisi (trigger)
+
+<img width="1915" height="823" alt="image" src="https://github.com/user-attachments/assets/6669b819-6f7f-431d-a0f6-2d256c38dfc4" />
+
+
+```sql
+SET bagdat.personel_id = '1';
+UPDATE Uyelik_Tipleri SET gunluk_ceza_tutari = 2.50 WHERE tip_adi = 'Öğrenci';
+SELECT log_id, personel_id, tablo_adi, islem_turu, eski_deger, yeni_deger
+FROM Denetim_Loglari ORDER BY log_id DESC LIMIT 1;
+```
+
+**Sorgunun amacı:** `Uyelik_Tipleri` ve `Personel` tablolarındaki her ekleme, güncelleme ve silmenin `trg_uyelik_tipi_denetim` ve `trg_personel_denetim` tetikleyicileri tarafından `Denetim_Loglari` tablosuna otomatik yazıldığını göstermek. İşlemi yapan personel, oturum değişkeninden (`SET bagdat.personel_id`) okunur.
+
+**Çıktı neden doğru:** `UPDATE` 1 satırı etkiledi. Hiçbir `INSERT` komutu yazmadığımız halde `Denetim_Loglari` tablosuna şu kayıt düştü: `personel_id = 1` (oturumda tanıttığımız personel), `tablo_adi = uyelik_tipleri`, `islem_turu = UPDATE`. `eski_deger` alanı satırın değişmeden önceki halini JSON olarak tutar (günlük ceza 1.50). Yeni değer `yeni_deger` alanındadır. `log_id` 10 çünkü seed sırasında eklenen 3 üyelik tipi ve 6 personel zaten 9 `INSERT` logu üretmişti. Personel tablosunda `sifre_hash` alanı loga yazılmaz (`to_jsonb(OLD) - 'sifre_hash'`).
+
+---
+
+### 4) Loglar değiştirilemez ve silinemez
+
+<img width="1918" height="787" alt="image" src="https://github.com/user-attachments/assets/d1ddbc73-be91-46b3-88f1-bf15dfaff0d6" />
+
+
+```sql
+UPDATE Denetim_Loglari SET islem_turu = 'INSERT' WHERE log_id = 1;
+```
+
+**Sorgunun amacı:** Denetim kaydının sonradan değiştirilerek izin silinemeyeceğini göstermek. `trg_log_koru` tetikleyicisi, `Denetim_Loglari` üzerindeki her `UPDATE` ve `DELETE` işleminden önce çalışıp hata fırlatır.
+
+**Çıktı neden doğru:** Beklenen sonuç bir hatadır, ve hata alındı: `Denetim kayıtları değiştirilemez veya silinemez` (`fn_log_koru()` fonksiyonundaki `RAISE EXCEPTION`). Yani sorgunun hata vermesi, korumanın çalıştığının kanıtıdır. Not: `TRUNCATE` satır tetikleyicilerini çalıştırmadığı için ek olarak `99_roles.sql` içinde `yonetici_rol` için `UPDATE, DELETE, TRUNCATE` yetkileri bu tablodan kaldırılmıştır.
+
+---
+
+### 5) Personel hiyerarşisi (recursive CTE)
+
+<img width="1898" height="837" alt="image" src="https://github.com/user-attachments/assets/ee06be8a-e394-4c56-a3e0-f7a99ef98cef" />
+
+
+```sql
+WITH RECURSIVE hiyerarsi AS (
+    SELECT personel_id, ad || ' ' || soyad AS ad_soyad, 1 AS seviye, (ad || ' ' || soyad)::text AS yol
+    FROM Personel WHERE ust_personel_id IS NULL
+    UNION ALL
+    SELECT p.personel_id, p.ad || ' ' || p.soyad, h.seviye + 1, h.yol || ' > ' || p.ad || ' ' || p.soyad
+    FROM Personel p JOIN hiyerarsi h ON p.ust_personel_id = h.personel_id
+)
+SELECT seviye, ad_soyad, yol FROM hiyerarsi ORDER BY yol;
+```
+
+**Sorgunun amacı:** `Personel` tablosu kendine bağlıdır (`ust_personel_id`). Recursive CTE, üstü olmayan yöneticiden başlayıp her adımda altındakileri ekleyerek tüm yönetim ağacını tek sorguda çıkarır.
+
+**Çıktı neden doğru:** 6 satır döndü ve seed verisindeki 6 personelin tamamı ağaçta yer aldı. Seviye 1: Selin Aksoy (yönetici, üstü yok). Seviye 2: Burak Aydın, Derya Şahin ve Murat Koç (doğrudan yöneticiye bağlı). Seviye 3: Okan Çetin (Derya Şahin'e bağlı) ve Gizem Öztürk (Murat Koç'a bağlı). `yol` sütunu bu zinciri açıkça gösterir. Seed dosyasındaki `ust_personel_id` değerleriyle birebir uyumludur.
+
+---
+
+### 6) Üye özet görünümü (`v_uye_ozet`)
+
+<img width="1527" height="521" alt="image" src="https://github.com/user-attachments/assets/77c5e26e-42c8-451d-b0d2-913e44bf42d1" />
+
+
+```sql
+SELECT * FROM v_uye_ozet ORDER BY uye_id LIMIT 5;
+```
+
+**Sorgunun amacı:** Personelin bir üyeyi sorgularken dört tabloya (`Uyeler`, `Uyelik_Tipleri`, `Kutuphane_Kartlari`, dolaşım ve ceza tabloları) ayrı ayrı bakmasını gerektirmeyen tek satırlık özet sunmak. Görünüm, satırları çoğaltıp toplamları bozmaması için `JOIN` yerine alt sorgular kullanır.
+
+**Çıktı neden doğru:** Her üye için tek satır döndü. Üyelik tipleri seed formülüyle uyumludur (üye 1 Misafir, 2 Öğrenci, 3 Akademisyen, 4 Misafir, 5 Öğrenci). `aktif_kart_barkod` her üye için tek ve aktif karttır (`KART-1001` ... `KART-1005`); üye 1-5'in kayıp kartları bu sütuna girmez. Üye 4 ve 5'in birer açık ödüncü, üye 3'ün ise 15,00 ödenmemiş cezası vardır; bu değerler Modül 3'ün dolaşım ve ceza verisinden gelir.
+
+
 ## 📎 Dokümanlar ve veri kaynakları
 
 - 📄 Proje uygulama planı: `docs/BAGDAT_Proje_Plani.pdf`
