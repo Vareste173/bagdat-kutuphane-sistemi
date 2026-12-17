@@ -51,10 +51,10 @@ Geleneksel kütüphane sistemlerinde kitap takibi düzensizdir, iade ve ceza sü
 
 | Ekip üyesi | Sorumlu modül |
 |---|---|
-| İrem Çelik | Modül 1: Üyelik, personel ve sistem |
+| Medine Gül Enser | Modül 1: Üyelik, personel ve sistem |
 | Hayrunnisa Sarı | Modül 2: Katalog ve envanter |
 | Saliha Esma Sönmezsoy | Modül 3: Dolaşım |
-| Medine Gül Enser | Modül 4: Çalışma alanları ve okuma teşviki |
+| İrem Çelik | Modül 4: Çalışma alanları ve okuma teşviki |
 
 Ortak işler (depo düzeni, kurulum, şema birleştirme, rapor, sunum) ve grup görevleri (modüller arası görünümler, performans, negatif testler, demo) ekip olarak yürütülür. Görev takibi Jira üzerinden yapılır.
 
