@@ -123,3 +123,59 @@ Tüm testler `tests/modul3/negatif_modul3.sql` içindedir. Hepsi hatalı veriyi 
 | Kitap_Rezervasyonlari | (ayrilan_kopya_id, kitap_id) kopyayla eşleşmeli | BİLEŞİK FK | 23503 | rezervasyon: ayrilan kopya baska kitaba ait (bilesik FK) | ✅ |
 
 Testsiz kısıt kalmadı. Anahtar (PRIMARY KEY) ve `(odunc_id, kopya_id)` benzersizliği ayrıca test edilmedi; kimlik sütunları otomatik üretilir (GENERATED ALWAYS).
+
+# Kısıt test matrisi: Modül 4
+
+Testler üç dosyadadır: `tests/modul4/negatif_modul4.sql` (tablo kısıtları, **N**), `tests/modul4/BAG-53_test.sql` (iş kuralı ve yordam hataları, **T01-T17**) ve `tests/modul4/BAG-13_test.sql` (DDL testleri, **B13**). Hepsi hatalı veriyi gönderir ve beklenen hata koduyla reddedilmesini bekler. Tetikleyici ve yordam kurallarında hata kodu `P0001` (RAISE EXCEPTION) olur.
+
+| Tablo | Kısıt | Tür | Beklenen hata | Test | Durum |
+|---|---|---|---|---|---|
+| Calisma_Salonlari | (sube_id, salon_adi) (uq_salon_sube) | UNIQUE | 23505 | N: salon adi tekrar | ✅ |
+| Calisma_Salonlari | kapasite > 0 | CHECK | 23514 | T07: sıfır kapasiteli salon | ✅ |
+| Calisma_Salonlari | durum değer listesi | CHECK | 23514 | N: salon durum gecersiz | ✅ |
+| Calisma_Salonlari | sessiz ve grup salonu birlikte olamaz | CHECK | 23514 | N: salon hem sessiz hem grup | ✅ |
+| Calisma_Salonlari | salon_adi, kapasite | NOT NULL | 23502 | N: salon adi / kapasite bos | ✅ |
+| Calisma_Salonlari | sube_id | FK | 23503 | N: salon olmayan sube | ✅ |
+| Calisma_Salonlari | Masası olan salon silinemez | FK (NO ACTION) | 23503 | N: masali salon silinemez | ✅ |
+| Calisma_Salonlari | kapasite, mevcut etkinlik kontenjanından küçük olamaz | TETİKLEYİCİ | P0001 | T12: etkinlik kontenjanından düşük salon kapasitesi | ✅ |
+| Masalar | koltuk_sayisi > 0 | CHECK | 23514 | N: masa koltuk sayisi 0 | ✅ |
+| Masalar | durum değer listesi | CHECK | 23514 | N: masa durum gecersiz | ✅ |
+| Masalar | (salon_id, masa_numarasi) | UNIQUE | 23505 | N: masa numarasi tekrar | ✅ |
+| Masalar | masa_numarasi | NOT NULL | 23502 | N: masa numarasi bos | ✅ |
+| Masalar | salon_id | FK | 23503 | N: masa olmayan salon | ✅ |
+| Masa_Rezervasyonlari | bitis_saati > baslangic_saati | CHECK | 23514 | N: bitis = baslangic; T01: sıfır süreli rezervasyon (yordam) | ✅ |
+| Masa_Rezervasyonlari | durum değer listesi | CHECK | 23514 | N: rezervasyon durum gecersiz | ✅ |
+| Masa_Rezervasyonlari | Giriş Yapıldı ise giris_zamani dolu | CHECK | 23514 | N: giris yapildi ama giris zamani bos | ✅ |
+| Masa_Rezervasyonlari | aynı masada çakışan rezervasyon (ex_masa_rezervasyon_cakismaz) | EXCLUDE | 23P01 | B13: ayni masada cakisma; N: masa cakisma | ✅ |
+| Masa_Rezervasyonlari | aynı üyenin çakışan rezervasyonu (ex_uye_rezervasyon_cakismaz) | EXCLUDE | 23P01 | T06: aynı üyenin çakışan ikinci rezervasyonu | ✅ |
+| Masa_Rezervasyonlari | baslangic_saati | NOT NULL | 23502 | N: rezervasyon baslangic bos | ✅ |
+| Masa_Rezervasyonlari | uye_id, masa_id | FK (RESTRICT) | 23503 | N: rezervasyon olmayan uye / masa | ✅ |
+| Masa_Rezervasyonlari | Rezervasyonu olan masa / üye silinemez | FK (RESTRICT) | 23503 | N: rezervasyonlu masa silinemez / rezervasyonlu uye silinemez | ✅ |
+| Masa_Rezervasyonlari | üye aktif, üyelik geçerli, masa aktif | YORDAM | P0001 | T02-T05: olmayan / askıdaki / süresi dolmuş üye, arızalı masa | ✅ |
+| Etkinlikler | bitis_zamani > baslangic_zamani | CHECK | 23514 | T08: sıfır süreli etkinlik | ✅ |
+| Etkinlikler | kontenjan > 0 | CHECK | 23514 | N: etkinlik kontenjan 0 | ✅ |
+| Etkinlikler | durum değer listesi | CHECK | 23514 | N: etkinlik durum gecersiz | ✅ |
+| Etkinlikler | baslik | NOT NULL | 23502 | N: etkinlik baslik bos | ✅ |
+| Etkinlikler | (salon_id, sube_id) salonla eşleşmeli | BİLEŞİK FK | 23503 | T09: başka şubeye bağlı salonla etkinlik | ✅ |
+| Etkinlikler | sube_id, olusturan_personel_id | FK | 23503 | N: etkinlik olmayan sube / personel | ✅ |
+| Etkinlikler | aynı salonda çakışan planlı etkinlik (ex_salon_etkinlik_cakismaz) | EXCLUDE | 23P01 | T11: aynı salonda çakışan etkinlik | ✅ |
+| Etkinlikler | kontenjan salon kapasitesini aşamaz | TETİKLEYİCİ | P0001 | B13: salon kapasitesini aşan etkinlik; T10 | ✅ |
+| Etkinlik_Katilimcilari | (etkinlik_id, uye_id) | PRIMARY KEY | 23505 | N: ayni uye ayni etkinlige iki kez | ✅ |
+| Etkinlik_Katilimcilari | durum değer listesi | CHECK | 23514 | N: katilim durum gecersiz | ✅ |
+| Etkinlik_Katilimcilari | uye_id | FK | 23503 | N: katilim olmayan uye | ✅ |
+| Etkinlik_Katilimcilari | olmayan etkinliğe kayıt | TETİKLEYİCİ | P0001 | N: katilim olmayan etkinlik | ✅ |
+| Etkinlik_Katilimcilari | kontenjan dolunca kayıt reddedilir | TETİKLEYİCİ | P0001 | B13: kontenjanı aşan kayıt | ✅ |
+| Etkinlik_Katilimcilari | iptal edilmiş etkinliğe / askıdaki üyeyle kayıt | YORDAM | P0001 | T13, T14 | ✅ |
+| Okuma_Istatistikleri | ay 1-12 aralığında | CHECK | 23514 | B13; N: ay = 0 / ay = 13; T16 (yordam) | ✅ |
+| Okuma_Istatistikleri | yil > 0 | CHECK | 23514 | N: yil = 0 | ✅ |
+| Okuma_Istatistikleri | alinan_kitap_sayisi >= 0 | CHECK | 23514 | T15: negatif kitap sayısı | ✅ |
+| Okuma_Istatistikleri | zamaninda_iade, geciken_iade, masa_kullanim, etkinlik_katilim >= 0 | CHECK | 23514 | N: dört sayaç için negatif değer | ✅ |
+| Okuma_Istatistikleri | (uye_id, yil, ay) | UNIQUE | 23505 | N: ayni uye ayni ay ikinci istatistik | ✅ |
+| Okuma_Istatistikleri | uye_id | NOT NULL, FK | 23502, 23503 | N: istatistik uye bos / olmayan uye | ✅ |
+| Okuma_Istatistikleri | Ödülü olan istatistik silinemez | FK (RESTRICT) | 23503 | N: odullu istatistik silinemez | ✅ |
+| Ayin_Odulleri | odul_turu değer listesi | CHECK | 23514 | B13; T17: geçersiz ödül türü | ✅ |
+| Ayin_Odulleri | (istatistik_id, odul_turu) | UNIQUE | 23505 | N: ayni odul ikinci kez | ✅ |
+| Ayin_Odulleri | istatistik_id | FK | 23503 | N: odul olmayan istatistik | ✅ |
+| Ayin_Odulleri | verilme_tarihi | NOT NULL | 23502 | N: odul tarihi bos | ✅ |
+
+Testsiz kısıt kalmadı. Anahtar (PRIMARY KEY) tekrarı yalnızca bileşik anahtarlı `Etkinlik_Katilimcilari` için ayrıca test edildi; diğer tablolarda kimlik sütunları otomatik üretilir (GENERATED ALWAYS). `(salon_id, sube_id)` benzersizliği (`uq_salon_id_sube`) bileşik yabancı anahtarın hedefidir ve T09 ile dolaylı sınanır.
