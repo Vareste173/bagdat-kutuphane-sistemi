@@ -58,11 +58,15 @@ Geleneksel kütüphane sistemlerinde kitap takibi düzensizdir, iade ve ceza sü
 
 Ortak işler (depo düzeni, kurulum, şema birleştirme, rapor, sunum) ve grup görevleri (modüller arası görünümler, performans, negatif testler, demo) ekip olarak yürütülür. Görev takibi Jira üzerinden yapılır.
 
-<img width="1255" height="762" alt="image" src="https://github.com/user-attachments/assets/84180a18-18e1-4c7d-b9fb-cc621ebf1fae" />
-<img width="1062" height="552" alt="image" src="https://github.com/user-attachments/assets/3ba1366d-fec6-4326-b5c3-2afce6bd8e54" />
-<img width="1076" height="576" alt="image" src="https://github.com/user-attachments/assets/3f7bedcd-7356-4749-a9d0-8ce68394d312" />
-<img width="1092" height="627" alt="image" src="https://github.com/user-attachments/assets/bd232e6c-1df1-4ed7-922b-db781d2da545" />
-<img width="1086" height="620" alt="image" src="https://github.com/user-attachments/assets/0fce3e01-3d0a-4d61-bb44-9aa9c614299a" />
+
+<img width="1478" height="800" alt="image" src="https://github.com/user-attachments/assets/add4ff98-52af-4934-b3e4-aea1404d21af" />
+<img width="1093" height="481" alt="image" src="https://github.com/user-attachments/assets/7057559e-fabc-479c-b46a-43aa5df6d73f" />
+<img width="1167" height="458" alt="image" src="https://github.com/user-attachments/assets/23b633a6-74cd-4fe4-bafd-b61b0bf001cb" />
+<img width="1120" height="438" alt="image" src="https://github.com/user-attachments/assets/c189537a-8202-487e-aaaa-6afcdfe74e61" />
+<img width="1107" height="305" alt="image" src="https://github.com/user-attachments/assets/f96f32f5-a88f-4e99-b1fd-13e6a1c1fc43" />
+<img width="1596" height="772" alt="image" src="https://github.com/user-attachments/assets/bb13bb2e-bdf2-4111-9b84-61023cdb2cf6" />
+
+
 
 ## 🗂️ Veri modeli
 
