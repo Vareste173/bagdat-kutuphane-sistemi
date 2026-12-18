@@ -1,0 +1,46 @@
+# BAĞDAT: PostgreSQL 16 + Adminer
+# Bu dosya reponun KÖK klasörüne konur (sql/, tests/, docs/ ile aynı yer).
+#
+#   docker compose up -d          -> veritabanı kurulur, tüm şema + örnek veri yüklenir
+#   http://localhost:8080         -> Adminer (Sistem: PostgreSQL, Sunucu: db,
+#                                    Kullanıcı: admin, Şifre: 1234, Veritabanı: bagdat)
+#   docker compose down -v        -> her şeyi siler (sıfırdan kurmak için)
+
+services:
+  db:
+    image: postgres:16
+    container_name: vtys_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: "1234"
+      POSTGRES_DB: bagdat
+    ports:
+      # Bilgisayarında zaten PostgreSQL varsa 5432 çakışır; bu yüzden 5433 verildi.
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Tüm repo container içinde /bagdat olarak görünür (install.sql ve testler için).
+      - .:/bagdat:ro
+      # Yalnızca İLK açılışta çalışır: install.sql'i yükler.
+      - ./docker-init.sql:/docker-entrypoint-initdb.d/01_install.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d bagdat"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  adminer:
+    image: adminer
+    container_name: vtys_adminer
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
