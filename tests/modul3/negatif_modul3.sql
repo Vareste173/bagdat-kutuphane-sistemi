@@ -28,7 +28,7 @@ INSERT INTO Subeler (sube_id, sube_adi) VALUES (-1, 'NT_SUBE');
 INSERT INTO Roller (rol_id, rol_adi) VALUES (-1, 'NT_ROL');
 INSERT INTO Uyeler (uye_id, uyelik_tipi_id, ad, soyad, eposta, sifre_hash) VALUES (-1, -1, 'N', 'T', 'nt@t.invalid', 'x');
 INSERT INTO Uyeler (uye_id, uyelik_tipi_id, ad, soyad, eposta, sifre_hash) VALUES (-2, -1, 'N', 'T2', 'nt2@t.invalid', 'x');
-INSERT INTO Personel (personel_id, rol_id, sube_id, ad, soyad, eposta, sifre_hash) VALUES (-1, -1, -1, 'N', 'P', 'np@t.invalid', 'x');
+INSERT INTO Personel (personel_id, rol_id, sube_id, ad, soyad, eposta, sifre_hash) VALUES (-3, (SELECT rol_id FROM Roller WHERE rol_adi = 'Görevli'), -1, 'N', 'P', 'np@t.invalid', 'x');
 
 -- Örnek veriden iki boşta nüsha (farklı kitaplardan) seçilir; üzerlerine hazır ödünç, hasar, ceza, ödeme, rezervasyon kurulur.
 DO $$
@@ -42,11 +42,11 @@ BEGIN
      ORDER BY kopya_id LIMIT 1;
 
     INSERT INTO odunc_islemleri (uye_id, kopya_id, veren_personel_id, son_teslim_tarihi)
-    VALUES (-1, k1, -1, current_date + 14) RETURNING odunc_id INTO o_acik;
+    VALUES (-1, k1, -3, current_date + 14) RETURNING odunc_id INTO o_acik;
     INSERT INTO odunc_islemleri (uye_id, kopya_id, veren_personel_id, teslim_alan_personel_id, odunc_tarihi, son_teslim_tarihi, teslim_edildigi_tarih, durum)
-    VALUES (-2, k2, -1, -1, current_date - 20, current_date - 6, current_date - 3, 'İade Edildi') RETURNING odunc_id INTO o_iade;
+    VALUES (-2, k2, -3, -3, current_date - 20, current_date - 6, current_date - 3, 'İade Edildi') RETURNING odunc_id INTO o_iade;
     INSERT INTO hasar_kayitlari (kopya_id, odunc_id, personel_id, hasar_turu)
-    VALUES (k2, o_iade, -1, 'Yırtık') RETURNING hasar_id INTO h1;
+    VALUES (k2, o_iade, -3, 'Yırtık') RETURNING hasar_id INTO h1;
     INSERT INTO cezalar (odunc_id, ceza_turu, gecikme_gun, toplam_tutar)
     VALUES (o_iade, 'Gecikme', 3, 15.00) RETURNING ceza_id INTO c1;
     INSERT INTO ceza_odemeleri (ceza_id, tutar, odeme_yontemi, makbuz_no) VALUES (c1, 5, 'Nakit', 'NT-MAKBUZ');
@@ -57,23 +57,23 @@ BEGIN
 END $$;
 
 -- ===== UNIQUE / KISMİ UNIQUE (23505) =====
-SELECT pg_temp.reddet('ayni kopya icin ikinci acik odunc', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,pg_temp.n('k1'),-1,current_date+14)$q$, '23505');
+SELECT pg_temp.reddet('ayni kopya icin ikinci acik odunc', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,pg_temp.n('k1'),-3,current_date+14)$q$, '23505');
 SELECT pg_temp.reddet('ayni odunc icin ikinci gecikme cezasi', $q$INSERT INTO cezalar (odunc_id,ceza_turu,gecikme_gun,toplam_tutar) VALUES (pg_temp.n('o_iade'),'Gecikme',1,5)$q$, '23505');
 SELECT pg_temp.reddet('makbuz_no tekrar', $q$INSERT INTO ceza_odemeleri (ceza_id,tutar,odeme_yontemi,makbuz_no) VALUES (pg_temp.n('c1'),1,'Nakit','NT-MAKBUZ')$q$, '23505');
 SELECT pg_temp.reddet('ayni uye ayni kitap ikinci aktif rezervasyon', $q$INSERT INTO kitap_rezervasyonlari (uye_id,kitap_id) VALUES (-1,pg_temp.n('kt1'))$q$, '23505');
 
 -- ===== CHECK (23514): odunc_islemleri =====
-SELECT pg_temp.reddet('odunc durum gecersiz', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi,durum) VALUES (-2,pg_temp.n('k2'),-1,current_date+14,'Bekliyor')$q$, '23514');
-SELECT pg_temp.reddet('teslim tarihi dolu ama durum Aktif', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi,teslim_edildigi_tarih) VALUES (-2,pg_temp.n('k2'),-1,current_date+14,current_date)$q$, '23514');
-SELECT pg_temp.reddet('durum Iade Edildi ama teslim tarihi bos', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi,durum) VALUES (-2,pg_temp.n('k2'),-1,current_date+14,'İade Edildi')$q$, '23514');
-SELECT pg_temp.reddet('son teslim < odunc tarihi', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,odunc_tarihi,son_teslim_tarihi) VALUES (-2,pg_temp.n('k2'),-1,current_date,current_date-1)$q$, '23514');
-SELECT pg_temp.reddet('uzatma_sayisi < 0', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi,uzatma_sayisi) VALUES (-2,pg_temp.n('k2'),-1,current_date+14,-1)$q$, '23514');
+SELECT pg_temp.reddet('odunc durum gecersiz', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi,durum) VALUES (-2,pg_temp.n('k2'),-3,current_date+14,'Bekliyor')$q$, '23514');
+SELECT pg_temp.reddet('teslim tarihi dolu ama durum Aktif', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi,teslim_edildigi_tarih) VALUES (-2,pg_temp.n('k2'),-3,current_date+14,current_date)$q$, '23514');
+SELECT pg_temp.reddet('durum Iade Edildi ama teslim tarihi bos', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi,durum) VALUES (-2,pg_temp.n('k2'),-3,current_date+14,'İade Edildi')$q$, '23514');
+SELECT pg_temp.reddet('son teslim < odunc tarihi', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,odunc_tarihi,son_teslim_tarihi) VALUES (-2,pg_temp.n('k2'),-3,current_date,current_date-1)$q$, '23514');
+SELECT pg_temp.reddet('uzatma_sayisi < 0', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi,uzatma_sayisi) VALUES (-2,pg_temp.n('k2'),-3,current_date+14,-1)$q$, '23514');
 
 -- ===== CHECK (23514): odunc_uzatmalar, hasar_kayitlari =====
 SELECT pg_temp.reddet('uzatma yeni tarih = eski tarih', $q$INSERT INTO odunc_uzatmalar (odunc_id,eski_son_tarih,yeni_son_tarih) VALUES (pg_temp.n('o_acik'),current_date+14,current_date+14)$q$, '23514');
 SELECT pg_temp.reddet('uzatma yeni tarih < eski tarih', $q$INSERT INTO odunc_uzatmalar (odunc_id,eski_son_tarih,yeni_son_tarih) VALUES (pg_temp.n('o_acik'),current_date+14,current_date+7)$q$, '23514');
-SELECT pg_temp.reddet('hasar tazminat < 0', $q$INSERT INTO hasar_kayitlari (kopya_id,odunc_id,personel_id,hasar_turu,tazminat_tutari) VALUES (pg_temp.n('k2'),pg_temp.n('o_iade'),-1,'Yırtık',-1)$q$, '23514');
-SELECT pg_temp.reddet('hasar_turu gecersiz', $q$INSERT INTO hasar_kayitlari (kopya_id,odunc_id,personel_id,hasar_turu) VALUES (pg_temp.n('k2'),pg_temp.n('o_iade'),-1,'Yanik')$q$, '23514');
+SELECT pg_temp.reddet('hasar tazminat < 0', $q$INSERT INTO hasar_kayitlari (kopya_id,odunc_id,personel_id,hasar_turu,tazminat_tutari) VALUES (pg_temp.n('k2'),pg_temp.n('o_iade'),-3,'Yırtık',-1)$q$, '23514');
+SELECT pg_temp.reddet('hasar_turu gecersiz', $q$INSERT INTO hasar_kayitlari (kopya_id,odunc_id,personel_id,hasar_turu) VALUES (pg_temp.n('k2'),pg_temp.n('o_iade'),-3,'Yanik')$q$, '23514');
 
 -- ===== CHECK (23514): cezalar =====
 SELECT pg_temp.reddet('ceza_turu gecersiz', $q$INSERT INTO cezalar (odunc_id,ceza_turu,gecikme_gun,toplam_tutar) VALUES (pg_temp.n('o_acik'),'Diger',1,5)$q$, '23514');
@@ -98,25 +98,25 @@ SELECT pg_temp.reddet('Hazir ama son_alma_zamani bos', $q$INSERT INTO kitap_reze
 SELECT pg_temp.reddet('Beklemede ama kopya dolu', $q$INSERT INTO kitap_rezervasyonlari (uye_id,kitap_id,durum,ayrilan_kopya_id) VALUES (-2,pg_temp.n('kt1'),'Beklemede',pg_temp.n('k1'))$q$, '23514');
 
 -- ===== NOT NULL (23502) =====
-SELECT pg_temp.reddet('odunc uye_id bos', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (NULL,pg_temp.n('k2'),-1,current_date+14)$q$, '23502');
-SELECT pg_temp.reddet('odunc kopya_id bos', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,NULL,-1,current_date+14)$q$, '23502');
+SELECT pg_temp.reddet('odunc uye_id bos', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (NULL,pg_temp.n('k2'),-3,current_date+14)$q$, '23502');
+SELECT pg_temp.reddet('odunc kopya_id bos', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,NULL,-3,current_date+14)$q$, '23502');
 SELECT pg_temp.reddet('odunc veren personel bos', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,pg_temp.n('k2'),NULL,current_date+14)$q$, '23502');
-SELECT pg_temp.reddet('odunc son_teslim_tarihi bos', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,pg_temp.n('k2'),-1,NULL)$q$, '23502');
+SELECT pg_temp.reddet('odunc son_teslim_tarihi bos', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,pg_temp.n('k2'),-3,NULL)$q$, '23502');
 SELECT pg_temp.reddet('uzatma eski_son_tarih bos', $q$INSERT INTO odunc_uzatmalar (odunc_id,eski_son_tarih,yeni_son_tarih) VALUES (pg_temp.n('o_acik'),NULL,current_date+7)$q$, '23502');
-SELECT pg_temp.reddet('hasar_turu bos', $q$INSERT INTO hasar_kayitlari (kopya_id,odunc_id,personel_id,hasar_turu) VALUES (pg_temp.n('k2'),pg_temp.n('o_iade'),-1,NULL)$q$, '23502');
+SELECT pg_temp.reddet('hasar_turu bos', $q$INSERT INTO hasar_kayitlari (kopya_id,odunc_id,personel_id,hasar_turu) VALUES (pg_temp.n('k2'),pg_temp.n('o_iade'),-3,NULL)$q$, '23502');
 SELECT pg_temp.reddet('ceza toplam_tutar bos', $q$INSERT INTO cezalar (odunc_id,ceza_turu,gecikme_gun,toplam_tutar) VALUES (pg_temp.n('o_acik'),'Gecikme',1,NULL)$q$, '23502');
 SELECT pg_temp.reddet('odeme makbuz_no bos', $q$INSERT INTO ceza_odemeleri (ceza_id,tutar,odeme_yontemi,makbuz_no) VALUES (pg_temp.n('c1'),5,'Nakit',NULL)$q$, '23502');
 
 -- ===== FOREIGN KEY (23503) =====
-SELECT pg_temp.reddet('odunc: olmayan uye', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-999,pg_temp.n('k2'),-1,current_date+14)$q$, '23503');
-SELECT pg_temp.reddet('odunc: olmayan kopya', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,-999,-1,current_date+14)$q$, '23503');
+SELECT pg_temp.reddet('odunc: olmayan uye', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-999,pg_temp.n('k2'),-3,current_date+14)$q$, '23503');
+SELECT pg_temp.reddet('odunc: olmayan kopya', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,-999,-3,current_date+14)$q$, '23503');
 SELECT pg_temp.reddet('odunc: olmayan veren personel', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,son_teslim_tarihi) VALUES (-2,pg_temp.n('k2'),-999,current_date+14)$q$, '23503');
-SELECT pg_temp.reddet('odunc: olmayan teslim alan personel', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,teslim_alan_personel_id,son_teslim_tarihi) VALUES (-2,pg_temp.n('k2'),-1,-999,current_date+14)$q$, '23503');
+SELECT pg_temp.reddet('odunc: olmayan teslim alan personel', $q$INSERT INTO odunc_islemleri (uye_id,kopya_id,veren_personel_id,teslim_alan_personel_id,son_teslim_tarihi) VALUES (-2,pg_temp.n('k2'),-3,-999,current_date+14)$q$, '23503');
 SELECT pg_temp.reddet('uzatma: olmayan odunc', $q$INSERT INTO odunc_uzatmalar (odunc_id,eski_son_tarih,yeni_son_tarih) VALUES (-999,current_date+14,current_date+21)$q$, '23503');
 SELECT pg_temp.reddet('uzatma: olmayan personel', $q$INSERT INTO odunc_uzatmalar (odunc_id,personel_id,eski_son_tarih,yeni_son_tarih) VALUES (pg_temp.n('o_acik'),-999,current_date+14,current_date+21)$q$, '23503');
-SELECT pg_temp.reddet('hasar: olmayan kopya', $q$INSERT INTO hasar_kayitlari (kopya_id,personel_id,hasar_turu) VALUES (-999,-1,'Yırtık')$q$, '23503');
+SELECT pg_temp.reddet('hasar: olmayan kopya', $q$INSERT INTO hasar_kayitlari (kopya_id,personel_id,hasar_turu) VALUES (-999,-3,'Yırtık')$q$, '23503');
 SELECT pg_temp.reddet('hasar: olmayan personel', $q$INSERT INTO hasar_kayitlari (kopya_id,personel_id,hasar_turu) VALUES (pg_temp.n('k2'),-999,'Yırtık')$q$, '23503');
-SELECT pg_temp.reddet('hasar: odunc baska kopyaya ait (bilesik FK)', $q$INSERT INTO hasar_kayitlari (kopya_id,odunc_id,personel_id,hasar_turu) VALUES (pg_temp.n('k2'),pg_temp.n('o_acik'),-1,'Yırtık')$q$, '23503');
+SELECT pg_temp.reddet('hasar: odunc baska kopyaya ait (bilesik FK)', $q$INSERT INTO hasar_kayitlari (kopya_id,odunc_id,personel_id,hasar_turu) VALUES (pg_temp.n('k2'),pg_temp.n('o_acik'),-3,'Yırtık')$q$, '23503');
 SELECT pg_temp.reddet('ceza: olmayan odunc', $q$INSERT INTO cezalar (odunc_id,ceza_turu,gecikme_gun,toplam_tutar) VALUES (-999,'Gecikme',1,5)$q$, '23503');
 SELECT pg_temp.reddet('ceza: baska oduncun hasari (bilesik FK)', $q$INSERT INTO cezalar (odunc_id,hasar_id,ceza_turu,toplam_tutar) VALUES (pg_temp.n('o_acik'),pg_temp.n('h1'),'Hasar',5)$q$, '23503');
 SELECT pg_temp.reddet('odeme: olmayan ceza', $q$INSERT INTO ceza_odemeleri (ceza_id,tutar,odeme_yontemi,makbuz_no) VALUES (-999,5,'Nakit','NT-M4')$q$, '23503');

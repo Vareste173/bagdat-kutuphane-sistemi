@@ -48,7 +48,7 @@ CREATE TABLE Masalar (
 -- Masa rezervasyonları
 CREATE TABLE Masa_Rezervasyonlari (
     rezervasyon_id  INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    uye_id          INTEGER NOT NULL REFERENCES Uyeler(uye_id) ON DELETE RESTRICT,
+    uye_id          INTEGER NOT NULL REFERENCES Kullanicilar (kullanici_id) ON DELETE RESTRICT,
     masa_id         INTEGER NOT NULL REFERENCES Masalar(masa_id) ON DELETE RESTRICT,
     baslangic_saati TIMESTAMP NOT NULL,
     bitis_saati     TIMESTAMP NOT NULL,
@@ -85,7 +85,7 @@ CREATE TABLE Etkinlikler (
     etkinlik_id           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     sube_id               INTEGER NOT NULL REFERENCES Subeler(sube_id) ON DELETE RESTRICT,
     salon_id              INTEGER,
-    olusturan_personel_id INTEGER NOT NULL REFERENCES Personel(personel_id) ON DELETE RESTRICT,
+    olusturan_personel_id INTEGER NOT NULL REFERENCES Kullanicilar (kullanici_id) ON DELETE RESTRICT,
     baslik                VARCHAR(150) NOT NULL,
     aciklama              TEXT,
     baslangic_zamani      TIMESTAMP NOT NULL,
@@ -188,7 +188,7 @@ EXECUTE FUNCTION fn_salon_kapasite_kontrol();
 -- Etkinlik katılımcıları
 CREATE TABLE Etkinlik_Katilimcilari (
     etkinlik_id  INTEGER NOT NULL REFERENCES Etkinlikler(etkinlik_id) ON DELETE CASCADE,
-    uye_id       INTEGER NOT NULL REFERENCES Uyeler(uye_id) ON DELETE CASCADE,
+    uye_id       INTEGER NOT NULL REFERENCES Kullanicilar (kullanici_id) ON DELETE CASCADE,
     kayit_zamani TIMESTAMP NOT NULL DEFAULT NOW(),
     durum        VARCHAR(15) NOT NULL DEFAULT 'Kayıtlı',
     katildi_mi   BOOLEAN NOT NULL DEFAULT FALSE,
@@ -255,7 +255,7 @@ EXECUTE FUNCTION fn_etkinlik_katilim_kapasite_kontrol();
 -- Aylık okuma ve kullanım istatistikleri
 CREATE TABLE Okuma_Istatistikleri (
     istatistik_id           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    uye_id                  INTEGER NOT NULL REFERENCES Uyeler(uye_id) ON DELETE CASCADE,
+    uye_id                  INTEGER NOT NULL REFERENCES Kullanicilar (kullanici_id) ON DELETE CASCADE,
     yil                     INTEGER NOT NULL,
     ay                      INTEGER NOT NULL,
     alinan_kitap_sayisi     INTEGER NOT NULL DEFAULT 0,

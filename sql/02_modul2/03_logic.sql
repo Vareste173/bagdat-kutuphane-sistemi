@@ -8,7 +8,7 @@
 
 -- Arama ve birleştirme için indeksler (neden: kitap adı/yazar araması ve şube bazlı sayım hızlansın).
 CREATE INDEX IF NOT EXISTS ix_kitap_adi_lower      ON Kitaplar (lower(kitap_adi) text_pattern_ops);
-CREATE INDEX IF NOT EXISTS ix_yazar_soyad_ad_lower ON Yazarlar (lower(soyad), lower(ad));
+CREATE INDEX IF NOT EXISTS ix_yazar_soyad_ad_lower ON Kullanicilar (lower(soyad), lower(ad)) WHERE rol_id = 4;
 CREATE INDEX IF NOT EXISTS ix_kitap_kategori       ON Kitaplar (kategori_id);
 CREATE INDEX IF NOT EXISTS ix_kitap_yazar_yazar    ON Kitap_Yazar (yazar_id);
 CREATE INDEX IF NOT EXISTS ix_kopya_kitap_sube_durum ON Kitap_Kopyalari (kitap_id, sube_id, durum);
@@ -19,7 +19,7 @@ DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm') THEN
         EXECUTE 'CREATE INDEX IF NOT EXISTS ix_kitap_adi_trgm ON Kitaplar USING gin (kitap_adi gin_trgm_ops)';
-        EXECUTE 'CREATE INDEX IF NOT EXISTS ix_yazar_ad_trgm  ON Yazarlar USING gin ((ad || '' '' || soyad) gin_trgm_ops)';
+        EXECUTE 'CREATE INDEX IF NOT EXISTS ix_yazar_ad_trgm  ON Kullanicilar USING gin ((ad || '' '' || soyad) gin_trgm_ops) WHERE rol_id = 4';
     ELSE
         RAISE NOTICE 'pg_trgm kurulu değil: trigram indeksleri atlandı';
     END IF;

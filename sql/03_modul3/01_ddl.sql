@@ -4,10 +4,10 @@
 
 CREATE TABLE Odunc_Islemleri (
     odunc_id                INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    uye_id                  INTEGER     NOT NULL REFERENCES Uyeler (uye_id),
+    uye_id                  INTEGER     NOT NULL REFERENCES Kullanicilar (kullanici_id),
     kopya_id                INTEGER     NOT NULL REFERENCES Kitap_Kopyalari (kopya_id),
-    veren_personel_id       INTEGER     NOT NULL REFERENCES Personel (personel_id),
-    teslim_alan_personel_id INTEGER     REFERENCES Personel (personel_id),
+    veren_personel_id       INTEGER     NOT NULL REFERENCES Kullanicilar (kullanici_id),
+    teslim_alan_personel_id INTEGER     REFERENCES Kullanicilar (kullanici_id),
     odunc_tarihi            DATE        NOT NULL DEFAULT CURRENT_DATE,
     son_teslim_tarihi       DATE        NOT NULL,
     teslim_edildigi_tarih   DATE,
@@ -38,7 +38,7 @@ CREATE UNIQUE INDEX ux_kopya_tek_acik_odunc
 CREATE TABLE Odunc_Uzatmalar (
     uzatma_id       INTEGER   GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     odunc_id        INTEGER   NOT NULL REFERENCES Odunc_Islemleri (odunc_id),
-    personel_id     INTEGER   REFERENCES Personel (personel_id),  
+    personel_id     INTEGER   REFERENCES Kullanicilar (kullanici_id),  
     eski_son_tarih  DATE      NOT NULL,
     yeni_son_tarih  DATE      NOT NULL,
     uzatma_zamani   TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -52,7 +52,7 @@ CREATE TABLE Odunc_Uzatmalar (
 --    (sıra = talep_zamani sırası; ayrı sira_no sütunu yok)
 CREATE TABLE Kitap_Rezervasyonlari (
     kitap_rezervasyon_id INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    uye_id               INTEGER     NOT NULL REFERENCES Uyeler (uye_id),
+    uye_id               INTEGER     NOT NULL REFERENCES Kullanicilar (kullanici_id),
     kitap_id             INTEGER     NOT NULL REFERENCES Kitaplar (kitap_id),
     ayrilan_kopya_id     INTEGER,
     talep_zamani         TIMESTAMP   NOT NULL DEFAULT NOW(),
@@ -88,7 +88,7 @@ CREATE TABLE Hasar_Kayitlari (
     hasar_id        INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     kopya_id        INTEGER      NOT NULL REFERENCES Kitap_Kopyalari (kopya_id),
     odunc_id        INTEGER,     -- raf kontrolünde bulunduysa boş
-    personel_id     INTEGER      NOT NULL REFERENCES Personel (personel_id),
+    personel_id     INTEGER      NOT NULL REFERENCES Kullanicilar (kullanici_id),
     hasar_turu      VARCHAR(20)  NOT NULL,
     aciklama        VARCHAR(500),
     tespit_tarihi   DATE         NOT NULL DEFAULT CURRENT_DATE,
@@ -154,7 +154,7 @@ CREATE UNIQUE INDEX ux_tek_gecikme_cezasi
 CREATE TABLE Ceza_Odemeleri (
     odeme_id      INTEGER      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     ceza_id       INTEGER      NOT NULL REFERENCES Cezalar (ceza_id),
-    personel_id   INTEGER      REFERENCES Personel (personel_id),  -- online ödemede boş
+    personel_id   INTEGER      REFERENCES Kullanicilar (kullanici_id),  -- online ödemede boş
     tutar         DECIMAL(8,2) NOT NULL,
     odeme_yontemi VARCHAR(15)  NOT NULL,
     makbuz_no     VARCHAR(30)  NOT NULL UNIQUE,

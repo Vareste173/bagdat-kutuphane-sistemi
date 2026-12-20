@@ -24,7 +24,10 @@ INSERT INTO Subeler (sube_id, sube_adi) VALUES (-1, 'NT_SUBE');
 INSERT INTO Roller (rol_id, rol_adi) VALUES (-1, 'NT_ROL');
 INSERT INTO Uyeler (uye_id, uyelik_tipi_id, ad, soyad, eposta, sifre_hash) VALUES (-1, -1, 'N', 'T', 'nt@t.invalid', 'x');
 INSERT INTO Personel (personel_id, rol_id, sube_id, ad, soyad, eposta, sifre_hash)
-VALUES (-1, -1, -1, 'N', 'P', 'np@t.invalid', 'x');
+VALUES (-3, (SELECT rol_id FROM Roller WHERE rol_adi = 'Görevli'), -1, 'N', 'P', 'np@t.invalid', 'x');
+-- NT_ROL (-1) bir kullanıcıya bağlı olsun diye (kullanılan rol silinemez testi):
+INSERT INTO Kullanicilar (kullanici_id, rol_id, ad, soyad, eposta, sifre_hash)
+VALUES (-4, -1, 'N', 'R', 'nr@t.invalid', 'x');
 INSERT INTO Kutuphane_Kartlari (kart_id, uye_id, barkod_no, verilme_tarihi) VALUES (-1, -1, 'NT-KART', current_date);
 
 -- ===== UNIQUE (23505) =====
@@ -46,7 +49,7 @@ SELECT pg_temp.reddet('kapanis <= acilis', $q$INSERT INTO Subeler (sube_adi,acil
 SELECT pg_temp.reddet('uye durum gecersiz', $q$INSERT INTO Uyeler (uyelik_tipi_id,ad,soyad,eposta,sifre_hash,durum) VALUES (-1,'A','B','x7@t.invalid','x','Pasif')$q$, '23514');
 SELECT pg_temp.reddet('uyelik bitis < kayit', $q$UPDATE Uyeler SET uyelik_bitis_tarihi = kayit_tarihi - 1 WHERE uye_id = -1$q$, '23514');
 SELECT pg_temp.reddet('personel durum gecersiz', $q$INSERT INTO Personel (rol_id,sube_id,ad,soyad,eposta,sifre_hash,durum) VALUES (-1,-1,'A','B','x9@t.invalid','x','Tatil')$q$, '23514');
-SELECT pg_temp.reddet('personel kendi ustu', $q$UPDATE Personel SET ust_personel_id = personel_id WHERE personel_id = -1$q$, '23514');
+SELECT pg_temp.reddet('personel kendi ustu', $q$UPDATE Personel SET ust_personel_id = personel_id WHERE personel_id = -3$q$, '23514');
 SELECT pg_temp.reddet('kart durum gecersiz', $q$INSERT INTO Kutuphane_Kartlari (uye_id,barkod_no,verilme_tarihi,durum) VALUES (-1,'X10',current_date,'Bozuk')$q$, '23514');
 SELECT pg_temp.reddet('kart bitis < verilme', $q$INSERT INTO Kutuphane_Kartlari (uye_id,barkod_no,verilme_tarihi,gecerlilik_bitis,durum) VALUES (-1,'X11',current_date,current_date-1,'İptal')$q$, '23514');
 SELECT pg_temp.reddet('bildirim tur gecersiz', $q$INSERT INTO Bildirimler (uye_id,tur,mesaj) VALUES (-1,'Reklam','m')$q$, '23514');
@@ -54,8 +57,8 @@ SELECT pg_temp.reddet('bildirim kanal gecersiz', $q$INSERT INTO Bildirimler (uye
 SELECT pg_temp.reddet('log islem_turu gecersiz', $q$INSERT INTO Denetim_Loglari (tablo_adi,islem_turu) VALUES ('t','SELECT')$q$, '23514');
 
 -- ===== NOT NULL (23502) =====
-SELECT pg_temp.reddet('uye eposta bos', $q$INSERT INTO Uyeler (uyelik_tipi_id,ad,soyad,eposta,sifre_hash) VALUES (-1,'A','B',NULL,'x')$q$, '23502');
-SELECT pg_temp.reddet('uye sifre_hash bos', $q$INSERT INTO Uyeler (uyelik_tipi_id,ad,soyad,eposta,sifre_hash) VALUES (-1,'A','B','x12@t.invalid',NULL)$q$, '23502');
+SELECT pg_temp.reddet('uye eposta bos', $q$INSERT INTO Uyeler (uyelik_tipi_id,ad,soyad,eposta,sifre_hash) VALUES (-1,'A','B',NULL,'x')$q$, '23514');
+SELECT pg_temp.reddet('uye sifre_hash bos', $q$INSERT INTO Uyeler (uyelik_tipi_id,ad,soyad,eposta,sifre_hash) VALUES (-1,'A','B','x12@t.invalid',NULL)$q$, '23514');
 SELECT pg_temp.reddet('personel rol bos', $q$INSERT INTO Personel (rol_id,sube_id,ad,soyad,eposta,sifre_hash) VALUES (NULL,-1,'A','B','x13@t.invalid','x')$q$, '23502');
 SELECT pg_temp.reddet('kart barkod bos', $q$INSERT INTO Kutuphane_Kartlari (uye_id,barkod_no,verilme_tarihi) VALUES (-1,NULL,current_date)$q$, '23502');
 SELECT pg_temp.reddet('bildirim mesaj bos', $q$INSERT INTO Bildirimler (uye_id,tur,mesaj) VALUES (-1,'Genel',NULL)$q$, '23502');
@@ -74,11 +77,11 @@ SELECT pg_temp.reddet('log: olmayan personel', $q$INSERT INTO Denetim_Loglari (p
 SELECT pg_temp.reddet('kullanilan uyelik tipi silinemez', $q$DELETE FROM Uyelik_Tipleri WHERE uyelik_tipi_id = -1$q$, '23503');
 SELECT pg_temp.reddet('kullanilan rol silinemez', $q$DELETE FROM Roller WHERE rol_id = -1$q$, '23503');
 SELECT pg_temp.reddet('personeli olan sube silinemez', $q$DELETE FROM Subeler WHERE sube_id = -1$q$, '23503');
-INSERT INTO Denetim_Loglari (personel_id, tablo_adi, islem_turu) VALUES (-1, 'test', 'INSERT');
-SELECT pg_temp.reddet('logu olan personel silinemez', $q$DELETE FROM Personel WHERE personel_id = -1$q$, '23503');
+INSERT INTO Denetim_Loglari (personel_id, tablo_adi, islem_turu) VALUES (-3, 'test', 'INSERT');
+SELECT pg_temp.reddet('logu olan personel silinemez', $q$DELETE FROM Personel WHERE personel_id = -3$q$, '23503');
 
 -- ===== Denetim kayıtları değiştirilemez (tetikleyici, P0001) =====
-SELECT pg_temp.reddet('log guncellenemez', $q$UPDATE Denetim_Loglari SET tablo_adi = 'x' WHERE personel_id = -1$q$, 'P0001');
-SELECT pg_temp.reddet('log silinemez', $q$DELETE FROM Denetim_Loglari WHERE personel_id = -1$q$, 'P0001');
+SELECT pg_temp.reddet('log guncellenemez', $q$UPDATE Denetim_Loglari SET tablo_adi = 'x' WHERE personel_id = -3$q$, 'P0001');
+SELECT pg_temp.reddet('log silinemez', $q$DELETE FROM Denetim_Loglari WHERE personel_id = -3$q$, 'P0001');
 
 ROLLBACK;

@@ -71,7 +71,7 @@ DO $$
 DECLARE t TEXT; kolonlar TEXT;
 BEGIN
     -- Hassas tablolar: şifre hash'i sütunu dışında sütun bazlı okuma; denetim kaydı hiç okunamaz
-    FOREACH t IN ARRAY ARRAY['uyeler', 'personel'] LOOP
+    FOREACH t IN ARRAY ARRAY['uyeler', 'personel', 'kullanicilar'] LOOP
         IF to_regclass('public.' || t) IS NOT NULL THEN
             EXECUTE format('REVOKE SELECT ON %I FROM personel_rol', t);
             SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position) INTO kolonlar

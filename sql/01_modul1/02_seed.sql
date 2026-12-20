@@ -3,7 +3,7 @@ SET client_encoding = 'UTF8';
 
 -- Tekrar çalıştırılabilsin diye tablolar boşaltılır, numaralar 1'den başlar.
 -- DİKKAT: CASCADE, bu kayıtlara bağlı diğer modül verilerini de siler.
-TRUNCATE Uyelik_Tipleri, Subeler, Roller, Uyeler, Personel,
+TRUNCATE Uyelik_Tipleri, Subeler, Roller, Yetkiler, Rol_Yetkileri, Kullanicilar,
          Kutuphane_Kartlari, Bildirimler, Denetim_Loglari RESTART IDENTITY CASCADE;
 
 INSERT INTO Uyelik_Tipleri
@@ -17,21 +17,34 @@ VALUES ('Merkez Kütüphane', 'Bursa',    '08:00', '22:00'),
        ('Kampüs Şubesi',    'Bursa',    '09:00', '20:00'),
        ('Çarşı Şubesi',     'İstanbul', '09:00', '18:00');
 
+-- Roller: 1-3 personel türleri (1 Yönetici = Admin), 4 Yazar, 5 Üye, 6 Kullanıcı. Sıra önemli (kısıtlar bu numaralara bakar).
 INSERT INTO Roller (rol_adi, yetki_aciklamasi)
-VALUES ('Yönetici',    'Tüm yetkiler'),
+VALUES ('Yönetici',    'Tüm yetkiler (Admin)'),
        ('Kütüphaneci', 'Ödünç, iade ve üye işlemleri'),
-       ('Görevli',     'Raf ve salon işleri');
+       ('Görevli',     'Raf ve salon işleri'),
+       ('Yazar',       'Kitap yazarı (hesabı olmayan kayıt)'),
+       ('Üye',         'Kütüphane üyesi'),
+       ('Kullanıcı',   'Genel kullanıcı (yalnızca okuma)');
 
--- Sıra önemli: üst personel, altındakinden önce eklenir.
-INSERT INTO Personel (rol_id, sube_id, ust_personel_id, ad, soyad, eposta, sifre_hash, ise_baslama_tarihi)
-VALUES (1, 1, NULL, 'Selin',  'Aksoy', 'selin.aksoy@ornek.invalid',  'sahte_hash', '2020-03-02'),
-       (2, 1, 1,    'Murat',  'Koç',   'murat.koc@ornek.invalid',    'sahte_hash', '2021-09-13'),
-       (2, 2, 1,    'Derya',  'Şahin', 'derya.sahin@ornek.invalid',  'sahte_hash', '2022-02-07'),
-       (2, 3, 1,    'Burak',  'Aydın', 'burak.aydin@ornek.invalid',  'sahte_hash', '2023-01-16'),
-       (3, 1, 2,    'Gizem',  'Öztürk','gizem.ozturk@ornek.invalid', 'sahte_hash', '2024-05-20'),
-       (3, 2, 3,    'Okan',   'Çetin', 'okan.cetin@ornek.invalid',   'sahte_hash', '2025-10-01');
+INSERT INTO Yetkiler (yetki_adi, aciklama)
+VALUES ('Create', 'Kayıt oluşturma'),
+       ('Read',   'Kayıt okuma'),
+       ('Update', 'Kayıt güncelleme'),
+       ('Delete', 'Kayıt silme');
+
+-- Rol-yetki matrisi: Yönetici dört yetkiye, Kütüphaneci Create/Read/Update'e, Görevli Read/Update'e,
+-- Yazar, Üye ve Kullanıcı yalnızca Read'e sahiptir.
+INSERT INTO Rol_Yetkileri (rol_id, yetki_id)
+SELECT r.rol_id, y.yetki_id
+  FROM (VALUES ('Yönetici', 'Create'), ('Yönetici', 'Read'), ('Yönetici', 'Update'), ('Yönetici', 'Delete'),
+               ('Kütüphaneci', 'Create'), ('Kütüphaneci', 'Read'), ('Kütüphaneci', 'Update'),
+               ('Görevli', 'Read'), ('Görevli', 'Update'),
+               ('Yazar', 'Read'), ('Üye', 'Read'), ('Kullanıcı', 'Read')) AS v(rol, yetki)
+  JOIN Roller r   ON r.rol_adi = v.rol
+  JOIN Yetkiler y ON y.yetki_adi = v.yetki;
 
 -- 10 ad x 5 soyad = 50 üye (CROSS JOIN her adı her soyadla eşleştirir).
+-- Üyeler önce eklenir: ortak numara dizisinde 1-50 üyelere, 51-56 personele düşer (rolü Üye olan görünüm: Uyeler).
 INSERT INTO Uyeler (uyelik_tipi_id, kayit_sube_id, ad, soyad, eposta, sifre_hash, kayit_tarihi)
 SELECT (a.no + s.no) % 3 + 1,
        (a.no + s.no * 2) % 3 + 1,
@@ -44,6 +57,25 @@ FROM (VALUES (1,'Ayşe'), (2,'Mehmet'), (3,'Zeynep'), (4,'Ali'), (5,'Elif'),
              (6,'Can'), (7,'Şeyma'), (8,'Emre'), (9,'İlayda'), (10,'Ömer')) AS a(no, ad)
 CROSS JOIN (VALUES (1,'Yılmaz'), (2,'Kaya'), (3,'Demir'), (4,'Çelik'), (5,'Güneş')) AS s(no, soyad)
 ORDER BY s.no, a.no;
+
+-- Personel: üst personel, altındakinden önce eklenir; üst personel e-postayla bulunur (numaralar artık 51'den başlar).
+INSERT INTO Personel (rol_id, sube_id, ust_personel_id, ad, soyad, eposta, sifre_hash, ise_baslama_tarihi)
+VALUES (1, 1, NULL, 'Selin', 'Aksoy', 'selin.aksoy@ornek.invalid', 'sahte_hash', '2020-03-02');
+INSERT INTO Personel (rol_id, sube_id, ust_personel_id, ad, soyad, eposta, sifre_hash, ise_baslama_tarihi)
+SELECT 2, 1, personel_id, 'Murat', 'Koç', 'murat.koc@ornek.invalid', 'sahte_hash', DATE '2021-09-13'
+  FROM Personel WHERE eposta = 'selin.aksoy@ornek.invalid';
+INSERT INTO Personel (rol_id, sube_id, ust_personel_id, ad, soyad, eposta, sifre_hash, ise_baslama_tarihi)
+SELECT 2, 2, personel_id, 'Derya', 'Şahin', 'derya.sahin@ornek.invalid', 'sahte_hash', DATE '2022-02-07'
+  FROM Personel WHERE eposta = 'selin.aksoy@ornek.invalid';
+INSERT INTO Personel (rol_id, sube_id, ust_personel_id, ad, soyad, eposta, sifre_hash, ise_baslama_tarihi)
+SELECT 2, 3, personel_id, 'Burak', 'Aydın', 'burak.aydin@ornek.invalid', 'sahte_hash', DATE '2023-01-16'
+  FROM Personel WHERE eposta = 'selin.aksoy@ornek.invalid';
+INSERT INTO Personel (rol_id, sube_id, ust_personel_id, ad, soyad, eposta, sifre_hash, ise_baslama_tarihi)
+SELECT 3, 1, personel_id, 'Gizem', 'Öztürk', 'gizem.ozturk@ornek.invalid', 'sahte_hash', DATE '2024-05-20'
+  FROM Personel WHERE eposta = 'murat.koc@ornek.invalid';
+INSERT INTO Personel (rol_id, sube_id, ust_personel_id, ad, soyad, eposta, sifre_hash, ise_baslama_tarihi)
+SELECT 3, 2, personel_id, 'Okan', 'Çetin', 'okan.cetin@ornek.invalid', 'sahte_hash', DATE '2025-10-01'
+  FROM Personel WHERE eposta = 'derya.sahin@ornek.invalid';
 
 -- Her üyeye bir aktif kart.
 INSERT INTO Kutuphane_Kartlari (uye_id, barkod_no, verilme_tarihi, gecerlilik_bitis)
