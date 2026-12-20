@@ -4,7 +4,7 @@ DO $$
 DECLARE
     v_rol int; v_sube int; v_per int; v_tip int; v_uye int;
 BEGIN
-    INSERT INTO Roller (rol_adi) VALUES ('TEST_ROL') RETURNING rol_id INTO v_rol;
+    SELECT rol_id INTO v_rol FROM Roller WHERE rol_adi = 'Görevli';
     INSERT INTO Subeler (sube_adi) VALUES ('TEST_SUBE') RETURNING sube_id INTO v_sube;
     INSERT INTO Personel (rol_id, sube_id, ad, soyad, eposta, telefon, sifre_hash)
     VALUES (v_rol, v_sube, 'Test', 'Personel', 'p@test.invalid', '111', 'gizli')

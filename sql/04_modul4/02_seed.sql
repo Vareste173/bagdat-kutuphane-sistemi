@@ -53,13 +53,13 @@ INSERT INTO Etkinlikler
  baslik, aciklama, baslangic_zamani, bitis_zamani,
  kontenjan, durum)
 VALUES
-(1, 2, 1,
+(1, 2, (SELECT personel_id FROM Personel WHERE eposta = 'selin.aksoy@ornek.invalid'),
  'Verimli Ders Çalışma Teknikleri',
  'Üniversite öğrencilerine yönelik seminer',
  NOW() + INTERVAL '7 day',
  NOW() + INTERVAL '7 day 2 hour',
  25, 'Planlandı'),
-(2, 3, 2,
+(2, 3, (SELECT personel_id FROM Personel WHERE eposta = 'murat.koc@ornek.invalid'),
  'Aylık Okuma Kulübü',
  'Kitap değerlendirme etkinliği',
  NOW() + INTERVAL '10 day',

@@ -11,7 +11,8 @@
 -- Dosya UTF-8 olmalıdır (psql: \encoding UTF8).
 -- =====================================================================
 
-TRUNCATE Kitap_Kopyalari, Raflar, Kitap_Yazar, Kitaplar, Yazarlar, Kategoriler, Yayinevleri RESTART IDENTITY CASCADE;
+TRUNCATE Kitap_Kopyalari, Raflar, Kitap_Yazar, Kitaplar, Kategoriler, Yayinevleri RESTART IDENTITY CASCADE;
+DELETE FROM Yazarlar;
 
 -- Yayınevleri
 INSERT INTO Yayinevleri (yayinevi_adi, sehir) VALUES
