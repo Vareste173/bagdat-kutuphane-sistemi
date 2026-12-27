@@ -49,6 +49,28 @@ Tüm testler `tests/modul1/negatif_modul1.sql` içindedir. Hepsi hatalı veriyi 
 
 Anahtar (PRIMARY KEY) tekrarı ayrıca test edilmedi; kimlik sütunları otomatik üretilir.
 
+## Modül 1 ek: kullanıcı, rol ve yetki yapısı (BAG-30)
+
+Testler `tests/modul1/BAG-30_kullanici_rol_yetki_test.sql` içindedir (**K**); denetim ve kart kuralları önceki testlerdedir.
+
+| Tablo | Kısıt | Tür | Beklenen hata | Test | Durum |
+|---|---|---|---|---|---|
+| Yetkiler | yetki_adi | UNIQUE, NOT NULL | 23505, 23502 | K: yetki adi tekrar / bos | ✅ |
+| Rol_Yetkileri | (rol_id, yetki_id) | PRIMARY KEY | 23505 | K: ayni rol-yetki cifti ikinci kez | ✅ |
+| Rol_Yetkileri | rol_id, yetki_id | FK | 23503 | K: olmayan rol / olmayan yetki | ✅ |
+| Rol_Yetkileri | rol_id, yetki_id | NOT NULL | 23502 | K: rol bos / yetki bos | ✅ |
+| Roller | Kullanıcısı olan rol silinemez | FK (RESTRICT) | 23503 | K: kullanicisi olan rol silinemez | ✅ |
+| Kullanicilar | rol_id | FK | 23503 | K: kullanici olmayan rol | ✅ |
+| Kullanicilar | üye ve personelde e-posta ve şifre özeti zorunlu | CHECK | 23514 | K: uye e-posta bos / sifre ozeti bos | ✅ |
+| Kullanicilar | üyede uyelik_tipi_id zorunlu | CHECK | 23514 | K: uye icin uyelik tipi bos | ✅ |
+| Kullanicilar | personelde sube_id zorunlu | CHECK | 23514 | K: personel icin sube bos | ✅ |
+| Kullanicilar | durum listesi türe göre (personel: Aktif, İzinli, Ayrıldı; diğerleri: Aktif, Askıda, Kapalı) | CHECK | 23514 | K: uye Izinli / personel Askida | ✅ |
+| Kullanicilar | olum_yili >= dogum_yili (yazar) | CHECK | 23514 | K: yazar olum yili dogum yilindan once | ✅ |
+| Kullanicilar | personel kendi üstü olamaz | CHECK | 23514 | K: personel kendi ustu olamaz | ✅ |
+| Kutuphane_Kartlari, Bildirimler, Odunc_Islemleri, Kitap_Rezervasyonlari, Masa_Rezervasyonlari, Etkinlik_Katilimcilari, Okuma_Istatistikleri | uye_id yalnızca Üye rolündeki kullanıcıya bağlanır | TETİKLEYİCİ (fn_rol_kontrol) | 23514 | K: kart personele, bildirim yazara, ödünç alan personel, masa rezervasyonu personel | ✅ |
+| Denetim_Loglari, Odunc_Islemleri, Odunc_Uzatmalar, Hasar_Kayitlari, Ceza_Odemeleri, Etkinlikler | personel sütunları yalnızca personel rollerine (1, 2, 3) bağlanır | TETİKLEYİCİ (fn_rol_kontrol) | 23514 | K: denetim kaydı üye adına, veren personel üye, etkinliği üye oluşturamaz | ✅ |
+| Kitap_Yazar | yazar_id yalnızca Yazar rolündeki kullanıcıya bağlanır | TETİKLEYİCİ (fn_rol_kontrol) | 23514 | K: kitabin yazari uye olamaz | ✅ |
+
 **Eksik testler (Kullanıcı–Rol–Yetki geçişiyle gelen kısıtlar):** `Yetkiler` ve `Rol_Yetkileri` tablolarının kısıtları ile `Kullanicilar` tablosundaki `ck_kullanici_personel_alani` (personel için şube zorunlu) ve `ck_kullanici_uye_alani` (üye için üyelik tipi zorunlu) kuralları için negatif test henüz yazılmamıştır; yukarıdaki ✅ işaretleri yalnızca mevcut testleri kapsar.
 
 # Kısıt test matrisi: Modül 2
