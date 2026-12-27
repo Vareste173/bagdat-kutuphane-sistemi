@@ -1,8 +1,8 @@
-// BAĞDAT — ER şeması v2 (PostgreSQL, 28 tablo)
+// BAĞDAT — ER şeması v3 (PostgreSQL, 28 tablo; Kullanıcı–Rol–Yetki yapısı)
 // CHECK, kısmi (filtreli) unique index ve EXCLUDE kısıtları DBML'de çizilemez;
 // Bileşik yabancı anahtarlar dosyanın sonundaki Ref satırlarındadır.
 
-// ---------------- MODÜL 1: Üyelik, personel, sistem ----------------
+// ---------------- MODÜL 1: Kullanıcı, rol, yetki ve sistem ----------------
 
 Table Uyelik_Tipleri {
   uyelik_tipi_id int [pk, increment]
@@ -25,24 +25,9 @@ Table Subeler {
   aktif_mi boolean [not null, default: true]
 }
 
-Table Uyeler {
-  uye_id int [pk, increment]
-  uyelik_tipi_id int [not null, ref: > Uyelik_Tipleri.uyelik_tipi_id]
-  kayit_sube_id int [ref: > Subeler.sube_id]
-  ad varchar(50) [not null]
-  soyad varchar(50) [not null]
-  eposta varchar(100) [not null, unique]
-  telefon varchar(20)
-  dogum_tarihi date
-  sifre_hash varchar(255) [not null]
-  kayit_tarihi date [not null, default: `current_date`]
-  uyelik_bitis_tarihi date
-  durum varchar(15) [not null, default: 'Aktif'] // CHECK IN ('Aktif','Askıda','Kapalı')
-}
-
 Table Kutuphane_Kartlari {
   kart_id int [pk, increment]
-  uye_id int [not null, ref: > Uyeler.uye_id]  // artık 1:N; "üye başına tek AKTİF kart" kuralı:
+  uye_id int [not null, ref: > Kullanicilar.kullanici_id]  // 1:N; "üye başına tek AKTİF kart" kuralı:
   barkod_no varchar(30) [not null, unique]
   verilme_tarihi date [not null]
   gecerlilik_bitis date
@@ -59,23 +44,54 @@ Table Roller {
   yetki_aciklamasi varchar(255)
 }
 
-Table Personel {
-  personel_id int [pk, increment]
+// Hocanın istediği Kullanıcı–Rol–Yetki yapısı: üyeler, personel, yöneticiler ve katalogdaki yazarlar tek tabloda.
+// Rol: 1 Yönetici, 2 Kütüphaneci, 3 Görevli (personel); 4 Yazar (hesabı olmayan kayıt); 5 Üye; 6 Kullanıcı.
+// Uyeler, Personel ve Yazarlar adları Kullanicilar'ın rol filtreli görünümleri (VIEW) olarak korunur.
+Table Kullanicilar {
+  kullanici_id int [pk, increment]
   rol_id int [not null, ref: > Roller.rol_id]
-  sube_id int [not null, ref: > Subeler.sube_id]
-  ust_personel_id int [ref: > Personel.personel_id] // CHECK personel_id <> ust_personel_id
   ad varchar(50) [not null]
   soyad varchar(50) [not null]
-  eposta varchar(100) [not null, unique]
+  eposta varchar(100) [unique]              // CHECK: Yazar rolü hariç boş olamaz
   telefon varchar(20)
-  sifre_hash varchar(255) [not null]
+  sifre_hash varchar(255)                   // CHECK: Yazar rolü hariç boş olamaz
+  durum varchar(15) [not null, default: 'Aktif'] // CHECK: personel Aktif/İzinli/Ayrıldı, diğerleri Aktif/Askıda/Kapalı
+  kayit_tarihi date [not null, default: `current_date`]
+  // --- üye alanları ---
+  uyelik_tipi_id int [ref: > Uyelik_Tipleri.uyelik_tipi_id] // CHECK: Üye rolü için zorunlu
+  kayit_sube_id int [ref: > Subeler.sube_id]
+  dogum_tarihi date
+  uyelik_bitis_tarihi date                  // CHECK uyelik_bitis_tarihi >= kayit_tarihi
+  // --- personel alanları ---
+  sube_id int [ref: > Subeler.sube_id]      // CHECK: personel rolleri için zorunlu
+  ust_personel_id int [ref: > Kullanicilar.kullanici_id] // CHECK kullanici_id <> ust_personel_id
   ise_baslama_tarihi date
-  durum varchar(15) [not null, default: 'Aktif'] // CHECK IN ('Aktif','İzinli','Ayrıldı')
+  // --- yazar alanları ---
+  dogum_yili int
+  olum_yili int                             // CHECK olum_yili >= dogum_yili
+  uyruk varchar(50)
+  biyografi text
+}
+
+Table Yetkiler {
+  yetki_id int [pk, increment]
+  yetki_adi varchar(20) [not null]          // Create, Read, Update, Delete
+  aciklama varchar(255)
+}
+
+// Rol–Yetki çoka çok ilişkisini çözen ara tablo
+Table Rol_Yetkileri {
+  rol_id int [not null, ref: > Roller.rol_id]
+  yetki_id int [not null, ref: > Yetkiler.yetki_id]
+
+  indexes {
+    (rol_id, yetki_id) [pk]
+  }
 }
 
 Table Bildirimler {
   bildirim_id int [pk, increment]
-  uye_id int [not null, ref: > Uyeler.uye_id]
+  uye_id int [not null, ref: > Kullanicilar.kullanici_id]
   tur varchar(30) [not null]                // CHECK IN ('İade Hatırlatma','Rezervasyon Hazır','Ceza','Etkinlik','Ödül','Genel')
   baslik varchar(100)
   mesaj varchar(500) [not null]
@@ -86,7 +102,7 @@ Table Bildirimler {
 
 Table Denetim_Loglari {
   log_id bigint [pk, increment]
-  personel_id int [ref: > Personel.personel_id] // sistem işlemiyse boş
+  personel_id int [ref: > Kullanicilar.kullanici_id] // sistem işlemiyse boş
   tablo_adi varchar(60) [not null]
   kayit_id int
   islem_turu varchar(10) [not null]         // CHECK IN ('INSERT','UPDATE','DELETE')
@@ -119,16 +135,6 @@ Table Kategoriler {
   }
 }
 
-Table Yazarlar {
-  yazar_id int [pk, increment]
-  ad varchar(50) [not null]
-  soyad varchar(50) [not null]
-  dogum_yili int
-  olum_yili int                             // CHECK olum_yili >= dogum_yili
-  uyruk varchar(50)
-  biyografi text
-}
-
 Table Kitaplar {
   kitap_id int [pk, increment]
   yayinevi_id int [not null, ref: > Yayinevleri.yayinevi_id]
@@ -144,7 +150,7 @@ Table Kitaplar {
 
 Table Kitap_Yazar {
   kitap_id int [not null, ref: > Kitaplar.kitap_id]
-  yazar_id int [not null, ref: > Yazarlar.yazar_id]
+  yazar_id int [not null, ref: > Kullanicilar.kullanici_id]
   yazar_sirasi int [not null, default: 1]   // CHECK > 0
   katki_turu varchar(15) [not null, default: 'Yazar'] // CHECK IN ('Yazar','Çevirmen','Editör')
 
@@ -188,10 +194,10 @@ Table Kitap_Kopyalari {
 
 Table Odunc_Islemleri {
   odunc_id int [pk, increment]
-  uye_id int [not null, ref: > Uyeler.uye_id]
+  uye_id int [not null, ref: > Kullanicilar.kullanici_id]
   kopya_id int [not null, ref: > Kitap_Kopyalari.kopya_id]
-  veren_personel_id int [not null, ref: > Personel.personel_id]
-  teslim_alan_personel_id int [ref: > Personel.personel_id]
+  veren_personel_id int [not null, ref: > Kullanicilar.kullanici_id]
+  teslim_alan_personel_id int [ref: > Kullanicilar.kullanici_id]
   odunc_tarihi date [not null, default: `current_date`]
   son_teslim_tarihi date [not null]         // CHECK >= odunc_tarihi
   teslim_edildigi_tarih date
@@ -208,7 +214,7 @@ Table Odunc_Islemleri {
 Table Odunc_Uzatmalar {
   uzatma_id int [pk, increment]
   odunc_id int [not null, ref: > Odunc_Islemleri.odunc_id]
-  personel_id int [ref: > Personel.personel_id] // üye kendisi yaptıysa boş
+  personel_id int [ref: > Kullanicilar.kullanici_id] // üye kendisi yaptıysa boş
   eski_son_tarih date [not null]
   yeni_son_tarih date [not null]            // CHECK > eski_son_tarih
   uzatma_zamani timestamp [not null, default: `now()`]
@@ -216,7 +222,7 @@ Table Odunc_Uzatmalar {
 
 Table Kitap_Rezervasyonlari {
   kitap_rezervasyon_id int [pk, increment]
-  uye_id int [not null, ref: > Uyeler.uye_id]
+  uye_id int [not null, ref: > Kullanicilar.kullanici_id]
   kitap_id int [not null, ref: > Kitaplar.kitap_id]
   ayrilan_kopya_id int
   talep_zamani timestamp [not null, default: `now()`] // sıra = talep_zamani sırası (sira_no KALDIRILDI)
@@ -233,7 +239,7 @@ Table Hasar_Kayitlari {
   hasar_id int [pk, increment]
   kopya_id int [not null, ref: > Kitap_Kopyalari.kopya_id]
   odunc_id int                              // raf kontrolünde bulunduysa boş
-  personel_id int [not null, ref: > Personel.personel_id]
+  personel_id int [not null, ref: > Kullanicilar.kullanici_id]
   hasar_turu varchar(20) [not null]         // CHECK IN ('Yırtık','Islak','Yazı/Çizim','Eksik Sayfa','Kayıp')
   aciklama varchar(500)
   tespit_tarihi date [not null, default: `current_date`]
@@ -264,7 +270,7 @@ Table Cezalar {
 Table Ceza_Odemeleri {
   odeme_id int [pk, increment]
   ceza_id int [not null, ref: > Cezalar.ceza_id]
-  personel_id int [ref: > Personel.personel_id] // online ödemede boş
+  personel_id int [ref: > Kullanicilar.kullanici_id] // online ödemede boş
   tutar decimal(8,2) [not null]             // CHECK > 0
   odeme_yontemi varchar(15) [not null]      // CHECK IN ('Nakit','Kart','Havale','Online')
   makbuz_no varchar(30) [not null, unique]
@@ -304,7 +310,7 @@ Table Masalar {
 
 Table Masa_Rezervasyonlari {
   rezervasyon_id int [pk, increment]
-  uye_id int [not null, ref: > Uyeler.uye_id]
+  uye_id int [not null, ref: > Kullanicilar.kullanici_id]
   masa_id int [not null, ref: > Masalar.masa_id]
   baslangic_saati timestamp [not null]
   bitis_saati timestamp [not null]          // CHECK > baslangic_saati
@@ -319,7 +325,7 @@ Table Etkinlikler {
   etkinlik_id int [pk, increment]
   sube_id int [not null, ref: > Subeler.sube_id]
   salon_id int                              // çevrimiçiyse boş
-  olusturan_personel_id int [not null, ref: > Personel.personel_id]
+  olusturan_personel_id int [not null, ref: > Kullanicilar.kullanici_id]
   baslik varchar(150) [not null]
   aciklama text
   baslangic_zamani timestamp [not null]
@@ -331,7 +337,7 @@ Table Etkinlikler {
 
 Table Etkinlik_Katilimcilari {
   etkinlik_id int [not null, ref: > Etkinlikler.etkinlik_id]
-  uye_id int [not null, ref: > Uyeler.uye_id]
+  uye_id int [not null, ref: > Kullanicilar.kullanici_id]
   kayit_zamani timestamp [not null, default: `now()`]
   durum varchar(15) [not null, default: 'Kayıtlı'] // YENİ: CHECK IN ('Kayıtlı','İptal')
   katildi_mi boolean [not null, default: false]    // yoklama
@@ -343,7 +349,7 @@ Table Etkinlik_Katilimcilari {
 
 Table Okuma_Istatistikleri {
   istatistik_id int [pk, increment]
-  uye_id int [not null, ref: > Uyeler.uye_id]
+  uye_id int [not null, ref: > Kullanicilar.kullanici_id]
   yil int [not null]
   ay int [not null]                         // CHECK 1-12
   alinan_kitap_sayisi int [not null, default: 0]     // CHECK >= 0
@@ -382,13 +388,14 @@ Ref: Etkinlikler.(salon_id, sube_id) > Calisma_Salonlari.(salon_id, sube_id)
 
 // ---------------- MODÜL GRUPLARI ----------------
 
-TableGroup Uyelik_Personel_Sistem {
+TableGroup Kullanici_Rol_Yetki_Sistem {
+  Kullanicilar
+  Roller
+  Yetkiler
+  Rol_Yetkileri
   Uyelik_Tipleri
-  Uyeler
   Kutuphane_Kartlari
   Subeler
-  Roller
-  Personel
   Bildirimler
   Denetim_Loglari
 }
@@ -396,7 +403,6 @@ TableGroup Uyelik_Personel_Sistem {
 TableGroup Katalog {
   Yayinevleri
   Kategoriler
-  Yazarlar
   Kitaplar
   Kitap_Yazar
   Raflar

@@ -2,6 +2,8 @@
 
 Tüm testler `tests/modul1/negatif_modul1.sql` içindedir. Hepsi hatalı veriyi gönderir ve beklenen hata koduyla reddedilmesini bekler. Olumlu testler `BAG-1_test.sql` ve `BAG-3_test.sql` içindedir.
 
+**Kullanıcı–Rol–Yetki geçişi:** Uyeler, Personel ve Yazarlar artık ayrı tablo değil, `Kullanicilar` tablosunun rol filtreli görünümleridir. Testler bu adlarla yazıldığı için görünümler üzerinden `Kullanicilar` tablosunun kısıtlarını sınar; aşağıda kısıtlar tablonun gerçek adıyla yazılmıştır.
+
 | Tablo | Kısıt | Tür | Beklenen hata | Test | Durum |
 |---|---|---|---|---|---|
 | Uyelik_Tipleri | tip_adi | UNIQUE | 23505 | tip_adi tekrar | ✅ |
@@ -13,43 +15,45 @@ Tüm testler `tests/modul1/negatif_modul1.sql` içindedir. Hepsi hatalı veriyi 
 | Subeler | sube_adi | UNIQUE | 23505 | sube_adi tekrar | ✅ |
 | Subeler | kapanis_saati > acilis_saati | CHECK | 23514 | kapanis <= acilis | ✅ |
 | Roller | rol_adi | UNIQUE | 23505 | rol_adi tekrar | ✅ |
-| Uyeler | eposta | UNIQUE | 23505 | uye eposta tekrar | ✅ |
-| Uyeler | durum değer listesi | CHECK | 23514 | uye durum gecersiz | ✅ |
-| Uyeler | uyelik_bitis_tarihi >= kayit_tarihi | CHECK | 23514 | uyelik bitis < kayit | ✅ |
-| Uyeler | eposta, sifre_hash | NOT NULL | 23502 | uye eposta / sifre_hash bos | ✅ |
-| Uyeler | uyelik_tipi_id | FK | 23503 | uye: olmayan tip | ✅ |
-| Uyeler | kayit_sube_id | FK | 23503 | uye: olmayan sube | ✅ |
-| Uyelik_Tipleri | Uyeler kullanıyorsa silinemez | RESTRICT | 23503 | kullanilan uyelik tipi silinemez | ✅ |
-| Personel | eposta | UNIQUE | 23505 | personel eposta tekrar | ✅ |
-| Personel | durum değer listesi | CHECK | 23514 | personel durum gecersiz | ✅ |
-| Personel | personel_id <> ust_personel_id | CHECK | 23514 | personel kendi ustu | ✅ |
-| Personel | rol_id | NOT NULL | 23502 | personel rol bos | ✅ |
-| Personel | rol_id | FK | 23503 | personel: olmayan rol | ✅ |
-| Personel | sube_id | FK | 23503 | personel: olmayan sube | ✅ |
-| Personel | ust_personel_id | FK | 23503 | personel: olmayan ust | ✅ |
-| Roller | Personel kullanıyorsa silinemez | RESTRICT | 23503 | kullanilan rol silinemez | ✅ |
-| Subeler | Personel kullanıyorsa silinemez | RESTRICT | 23503 | personeli olan sube silinemez | ✅ |
+| Kullanicilar | eposta | UNIQUE | 23505 | uye eposta tekrar | ✅ |
+| Kullanicilar | durum değer listesi (üye: Aktif, Askıda, Kapalı) | CHECK | 23514 | uye durum gecersiz | ✅ |
+| Kullanicilar | uyelik_bitis_tarihi >= kayit_tarihi | CHECK | 23514 | uyelik bitis < kayit | ✅ |
+| Kullanicilar | eposta ve sifre_hash dolu olmalı (Yazar rolü hariç) | CHECK | 23514 | uye eposta / sifre_hash bos | ✅ |
+| Kullanicilar | uyelik_tipi_id | FK | 23503 | uye: olmayan tip | ✅ |
+| Kullanicilar | kayit_sube_id | FK | 23503 | uye: olmayan sube | ✅ |
+| Uyelik_Tipleri | Kullanicilar kullanıyorsa silinemez | RESTRICT | 23503 | kullanilan uyelik tipi silinemez | ✅ |
+| Kullanicilar | eposta (personel kaydı için de aynı kısıt) | UNIQUE | 23505 | personel eposta tekrar | ✅ |
+| Kullanicilar | durum değer listesi (personel: Aktif, İzinli, Ayrıldı) | CHECK | 23514 | personel durum gecersiz | ✅ |
+| Kullanicilar | kullanici_id <> ust_personel_id | CHECK | 23514 | personel kendi ustu | ✅ |
+| Kullanicilar | rol_id | NOT NULL | 23502 | personel rol bos | ✅ |
+| Kullanicilar | rol_id | FK | 23503 | personel: olmayan rol | ✅ |
+| Kullanicilar | sube_id | FK | 23503 | personel: olmayan sube | ✅ |
+| Kullanicilar | ust_personel_id | FK | 23503 | personel: olmayan ust | ✅ |
+| Roller | Kullanicilar kullanıyorsa silinemez | RESTRICT | 23503 | kullanilan rol silinemez | ✅ |
+| Subeler | Kullanicilar (personel) kullanıyorsa silinemez | RESTRICT | 23503 | personeli olan sube silinemez | ✅ |
 | Kutuphane_Kartlari | barkod_no | UNIQUE | 23505 | kart barkod tekrar | ✅ |
 | Kutuphane_Kartlari | üye başına tek aktif kart | KISMİ UNIQUE | 23505 | ikinci aktif kart | ✅ |
 | Kutuphane_Kartlari | durum değer listesi | CHECK | 23514 | kart durum gecersiz | ✅ |
 | Kutuphane_Kartlari | gecerlilik_bitis >= verilme_tarihi | CHECK | 23514 | kart bitis < verilme | ✅ |
 | Kutuphane_Kartlari | barkod_no | NOT NULL | 23502 | kart barkod bos | ✅ |
-| Kutuphane_Kartlari | uye_id | FK | 23503 | kart: olmayan uye | ✅ |
+| Kutuphane_Kartlari | uye_id (Kullanicilar) | FK | 23503 | kart: olmayan uye | ✅ |
 | Bildirimler | tur değer listesi | CHECK | 23514 | bildirim tur gecersiz | ✅ |
 | Bildirimler | kanal değer listesi | CHECK | 23514 | bildirim kanal gecersiz | ✅ |
 | Bildirimler | mesaj | NOT NULL | 23502 | bildirim mesaj bos | ✅ |
-| Bildirimler | uye_id | FK | 23503 | bildirim: olmayan uye | ✅ |
+| Bildirimler | uye_id (Kullanicilar) | FK | 23503 | bildirim: olmayan uye | ✅ |
 | Denetim_Loglari | islem_turu değer listesi | CHECK | 23514 | log islem_turu gecersiz | ✅ |
-| Denetim_Loglari | personel_id | FK | 23503 | log: olmayan personel | ✅ |
-| Personel | Logu varsa silinemez | RESTRICT | 23503 | logu olan personel silinemez | ✅ |
+| Denetim_Loglari | personel_id (Kullanicilar) | FK | 23503 | log: olmayan personel | ✅ |
+| Kullanicilar | Logu varsa silinemez (personel) | RESTRICT | 23503 | logu olan personel silinemez | ✅ |
 | Denetim_Loglari | güncelleme yasağı (tetikleyici) | TRIGGER | P0001 | log guncellenemez | ✅ |
 | Denetim_Loglari | silme yasağı (tetikleyici) | TRIGGER | P0001 | log silinemez | ✅ |
 
-Testsiz kısıt kalmadı. Anahtar (PRIMARY KEY) tekrarı ayrıca test edilmedi; kimlik sütunları otomatik üretilir.
+Anahtar (PRIMARY KEY) tekrarı ayrıca test edilmedi; kimlik sütunları otomatik üretilir.
+
+**Eksik testler (Kullanıcı–Rol–Yetki geçişiyle gelen kısıtlar):** `Yetkiler` ve `Rol_Yetkileri` tablolarının kısıtları ile `Kullanicilar` tablosundaki `ck_kullanici_personel_alani` (personel için şube zorunlu) ve `ck_kullanici_uye_alani` (üye için üyelik tipi zorunlu) kuralları için negatif test henüz yazılmamıştır; yukarıdaki ✅ işaretleri yalnızca mevcut testleri kapsar.
 
 # Kısıt test matrisi: Modül 2
 
-Testler `tests/modul2/negatif_modul2.sql` içindedir.
+Testler `tests/modul2/negatif_modul2.sql` içindedir. Yazar kayıtları `Yazarlar` görünümü üzerinden eklenir; kısıtlar `Kullanicilar` tablosundadır (Yazar rolü).
 
 | Tablo | Kısıt | Tür | Beklenen hata | Test | Durum |
 |---|---|---|---|---|---|
@@ -58,15 +62,15 @@ Testler `tests/modul2/negatif_modul2.sql` içindedir.
 | Kategoriler | kendi üstü olamaz | CHECK | 23514 | kategori kendi ustu | ✅ |
 | Kategoriler | kategori_adi | NOT NULL | 23502 | kategori adi bos | ✅ |
 | Kategoriler | ust_kategori_id | FK, RESTRICT | 23503 | olmayan ust kategori / alt kategorili silinemez | ✅ |
-| Yazarlar | olum_yili >= dogum_yili | CHECK | 23514 | olum yili < dogum yili | ✅ |
-| Yazarlar | ad, soyad | NOT NULL | 23502 | yazar adi / soyadi bos | ✅ |
+| Kullanicilar (Yazarlar görünümü) | olum_yili >= dogum_yili | CHECK | 23514 | olum yili < dogum yili | ✅ |
+| Kullanicilar (Yazarlar görünümü) | ad, soyad | NOT NULL | 23502 | yazar adi / soyadi bos | ✅ |
 | Kitaplar | isbn | UNIQUE | 23505 | isbn tekrar | ✅ |
 | Kitaplar | basim_yili, sayfa_sayisi, baski_no | CHECK | 23514 | basim yili / sayfa / baski testleri | ✅ |
 | Kitaplar | kitap_adi, yayinevi_id, kategori_id | NOT NULL | 23502 | kitap ... bos | ✅ |
 | Kitaplar | yayinevi_id, kategori_id | FK, RESTRICT | 23503 | olmayan / kitapli silinemez | ✅ |
 | Kitap_Yazar | (kitap_id, yazar_id) | PK, NOT NULL | 23505, 23502 | kitap-yazar tekrar / bos | ✅ |
 | Kitap_Yazar | yazar_sirasi, katki_turu | CHECK | 23514 | yazar sirasi 0 / katki turu gecersiz | ✅ |
-| Kitap_Yazar | kitap_id, yazar_id | FK, RESTRICT | 23503 | olmayan kitap-yazar / kitapli yazar silinemez | ✅ |
+| Kitap_Yazar | kitap_id, yazar_id (Kullanicilar) | FK, RESTRICT | 23503 | olmayan kitap-yazar / kitapli yazar silinemez | ✅ |
 | Raflar | (sube_id, raf_kodu) | UNIQUE | 23505 | ayni subede raf kodu tekrar | ✅ |
 | Raflar | uq_raf_id_sube | UNIQUE | yapı kontrolü | bilesik UNIQUE | ✅ |
 | Raflar | kapasite > 0 | CHECK | 23514 | raf kapasitesi 0 | ✅ |
@@ -80,7 +84,7 @@ Testler `tests/modul2/negatif_modul2.sql` içindedir.
 | Kitap_Kopyalari | (raf_id, sube_id) | bileşik FK, RESTRICT | 23503 | olmayan raf / farkli subenin rafi / nushali raf | ✅ |
 # Kısıt test matrisi: Modül 3
 
-Tüm testler `tests/modul3/negatif_modul3.sql` içindedir. Hepsi hatalı veriyi gönderir ve beklenen hata koduyla reddedilmesini bekler.
+Tüm testler `tests/modul3/negatif_modul3.sql` içindedir. Hepsi hatalı veriyi gönderir ve beklenen hata koduyla reddedilmesini bekler. `uye_id` ve `personel_id` sütunları artık `Kullanicilar` tablosunu gösterir.
 
 | Tablo | Kısıt | Tür | Beklenen hata | Test | Durum |
 |---|---|---|---|---|---|
