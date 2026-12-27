@@ -16,7 +16,7 @@ Roller `NOLOGIN` rollerdir; uygulama/kullanıcı hesapları bu rollerin üyesi y
 | Bildirimler | - | SELECT, INSERT, UPDATE | Tam yetki |
 | Denetim_Loglari | - | Erişim yok | Yalnızca SELECT, INSERT (UPDATE/DELETE yok: denetim izi korunur) |
 | sp_odunc_ver, sp_iade_al, sp_sure_uzat | - | EXECUTE | EXECUTE |
-| sp_masa_rezervasyon_olustur, sp_etkinlik_kayit_ol | EXECUTE | EXECUTE | EXECUTE |
+| sp_masa_rezervasyon_olustur, sp_etkinlik_kayit_ol | - | EXECUTE | EXECUTE |
 | sp_rezervasyon_kapat, sp_aylik_istatistik_guncelle | - | - | EXECUTE |
 
 **Notlar**
@@ -24,7 +24,7 @@ Roller `NOLOGIN` rollerdir; uygulama/kullanıcı hesapları bu rollerin üyesi y
 - Satır düzeyi güvenlik (RLS) için oturumda üye numarası tanımlanır: `SET bagdat.uye_id = '42'; SET ROLE uye_rol;`.
 - Tablo sahibi ve süper kullanıcı RLS'den muaftır.
 - Uyeler, Personel ve Yazarlar artık ayrı tablo değil, `Kullanicilar` tablosunun görünümleridir; yetkiler `99_roles.sql` dosyasındaki güncel haliyle geçerlidir.
-- Yordamlar çağıranın yetkisiyle çalışıyorsa (SECURITY DEFINER değilse) ilgili tablolara yazma yetkisi yukarıdaki gibi verilmiştir.
+- Ödünç, iade, uzatma, masa ve etkinlik yordamları SECURITY DEFINER çalışır (sahibinin yetkisiyle); ayrıntı için aşağıdaki "Ek güvenlik kuralları" bölümüne bakın.
 
 ## Ek güvenlik kuralları (yukarıdakiyle çelişirse bunlar geçerli)
 - Ödünç, iade, uzatma, masa ve etkinlik fonksiyonları SECURITY DEFINER çalışır.
