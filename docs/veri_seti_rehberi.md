@@ -1,5 +1,7 @@
 # BAĞDAT için gerçek kitap veri seti rehberi
 
+> **Eski/isteğe bağlı araç:** Bu rehberdeki `bagdat_gercek_katalog_yukle.py` SQLite tabanlı eski şemayı kullanır (`sql/arsiv_sqlite/bagdat_schema.sql`); çıktısı güncel PostgreSQL kurulumuna doğrudan yüklenemez. Güncel PostgreSQL örnek kataloğu için `tools/uret_katalog.py` ve `data/README.md` esas alınmalıdır.
+
 ## Kısa cevap
 
 - **İlk tercih:** Tek dosyada hem yayınevi hem kategori bulunan "Library Book Details" (Kaggle, revanthrampal). Açıklamasına göre Google Books API'sinden derlenmiş ve ISBN-10, ISBN-13, başlık, alt başlık, yazar, yayınevi, dil, kategori ve yayın tarihi sütunlarını içeriyor. Satır sayısını ve boş hücreleri Kaggle sayfasında kontrol edin.
@@ -75,14 +77,14 @@ Open Library'de üç kavram vardır: **eser** (work), **baskı** (edition) ve **
 | açıklama | Kitaplar.ozet |
 | yayınevi | Yayinevleri.yayinevi\_adi ve Kitaplar.yayinevi\_id |
 | kategorinin ilk parçası | Kategoriler.kategori\_adi ve Kitaplar.kategori\_id |
-| yazarlar | Yazarlar.ad, soyad ve Kitap\_Yazar |
-| kaynakta yok | Raflar, Kitap\_Kopyalari, Uyeler, Odunc\_Islemleri, Cezalar vb. (sentetik) |
+| yazarlar | Eski SQLite şemasında `Yazarlar`; güncel PostgreSQL'de Yazar rolündeki `Kullanicilar` ve `Kitap_Yazar` |
+| kaynakta yok | Raflar, Kitap\_Kopyalari, Uyeler görünümü, Odunc\_Islemleri, Cezalar vb. (sentetik) |
 
 ## Betiği çalıştırma
 
-Gerekenler: Python 3 ve `pip install pandas`. Şema dosyası olarak daha önce verdiğim `bagdat_schema.sql` kullanılır. Dosya sırası önceliktir.
+Gerekenler: Python 3 ve `pip install pandas`. Bu eski araç için SQLite şeması `sql/arsiv_sqlite/bagdat_schema.sql` dosyasıdır. Dosya sırası önceliktir.
 
-`python bagdat_gercek_katalog_yukle.py --schema bagdat_schema.sql --out bagdat_gercek.db goodreads.csv 7k_books.csv --max-books 2000`
+`python tools/bagdat_gercek_katalog_yukle.py --schema sql/arsiv_sqlite/bagdat_schema.sql --out bagdat_gercek.db goodreads.csv 7k_books.csv --max-books 2000`
 
 Betik önce her dosya için bir rapor yazar: kaç satır var, kaç satır bozuk, kaç ISBN eksik, kaç satır iki dosyada ortak, hangi sütunlarda kaç boşluk doldurulmuş. Sonra `bagdat_gercek.db` ve `bagdat_gercek_katalog.sql` dosyalarını üretir. Sütun adları sizin dosyanızda farklıysa betiğin başındaki SYNONYMS sözlüğüne yeni adı ekleyin. Deneme için yanında iki küçük **sahte** örnek CSV de var.
 
@@ -95,4 +97,4 @@ Betik önce her dosya için bir rapor yazar: kaç satır var, kaç satır bozuk,
 
 ## Sonraki adım
 
-Şu an üye, ödünç, ceza ve masa verisini üreten betiğim kendi kitaplarını da üretiyor. İsterseniz onu gerçek kataloğun üstüne oturtacak şekilde güncellerim; böylece katalog gerçek, hareketler sentetik ama kurallara uygun olur.
+Güncel PostgreSQL seed kataloğu `tools/uret_katalog.py` ile, sentetik üye ve personel kayıtları `tools/uret_veri.py` ile üretilir. Bu rehberdeki dış veri seti aktarım aracı bu seed akışına bağlı değildir.

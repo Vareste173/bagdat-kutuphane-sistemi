@@ -70,12 +70,12 @@ Ortak işler (depo düzeni, kurulum, şema birleştirme, rapor, sunum) ve grup g
 
 ## 🗂️ Veri modeli
 
-Model **4 modülde toplam 28 tablodan** oluşur. Merkezde `Uyeler` ve `Kitap_Kopyalari` vardır; aralarındaki çoka çok ilişki `Odunc_Islemleri` ara varlığıyla çözülür. Beş çoka çok ilişkinin tamamı ara varlıkla çözülmüştür.
+Model **4 modülde toplam 28 tablodan** oluşur. Merkezde `Kullanicilar` ve `Kitap_Kopyalari` vardır; kullanıcılar (üye, personel, yönetici ve yazar) tek tabloda rol bilgisiyle tutulur. `Uyeler`, `Personel` ve `Yazarlar` eski sorgularla uyumluluk için rol filtreli görünümlerdir. Altı çoka çok ilişki ara varlıklarla çözülür.
 
 | Modül | Tablolar |
 |---|---|
-| **1. Üyelik, personel ve sistem** (8) | `Uyelik_Tipleri`, `Uyeler`, `Subeler`, `Kutuphane_Kartlari`, `Roller`, `Personel`, `Bildirimler`, `Denetim_Loglari` |
-| **2. Katalog ve envanter** (7) | `Yayinevleri`, `Kategoriler`, `Yazarlar`, `Kitaplar`, `Kitap_Yazar`, `Raflar`, `Kitap_Kopyalari` |
+| **1. Kullanıcı, rol, yetki ve sistem** (9) | `Kullanicilar`, `Roller`, `Yetkiler`, `Rol_Yetkileri`, `Uyelik_Tipleri`, `Subeler`, `Kutuphane_Kartlari`, `Bildirimler`, `Denetim_Loglari` |
+| **2. Katalog ve envanter** (6) | `Yayinevleri`, `Kategoriler`, `Kitaplar`, `Kitap_Yazar`, `Raflar`, `Kitap_Kopyalari` |
 | **3. Dolaşım** (6) | `Odunc_Islemleri`, `Odunc_Uzatmalar`, `Kitap_Rezervasyonlari`, `Cezalar`, `Ceza_Odemeleri`, `Hasar_Kayitlari` |
 | **4. Çalışma alanları ve okuma teşviki** (7) | `Calisma_Salonlari`, `Masalar`, `Masa_Rezervasyonlari`, `Etkinlikler`, `Etkinlik_Katilimcilari`, `Okuma_Istatistikleri`, `Ayin_Odulleri` |
 
@@ -98,9 +98,9 @@ ER diyagramı [dbdiagram.io](https://dbdiagram.io) ile hazırlanmıştır. DBML 
 
 ## 🚀 Kurulum ve çalıştırma
 
-**Gereksinimler:** PostgreSQL 16 ve `psql` komut satırı aracı.
+**Gereksinimler:** PostgreSQL 16+ ve `psql` komut satırı aracı. Veritabanını ve kurulum komutlarını çalıştırabilen bir PostgreSQL hesabı gerekir.
 
-> ⚠️ Bu bölüm, ilgili dosyalar depoya eklendikçe doğrulanmalıdır. Komutlar planlanan klasör yapısına göredir.
+`psql` ve `createdb`, aksi belirtilmedikçe geçerli işletim sistemi kullanıcısının adını PostgreSQL rolü olarak kullanır. PostgreSQL hesabınız farklıysa komutlara `-U <postgres-login-rolü>` ekleyin.
 
 ```bash
 # 1. Depoyu klonlayın
@@ -137,7 +137,7 @@ bagdat/
 ├── sql/
 │   ├── 00_setup.sql
 │   ├── install.sql              # tüm modülleri doğru sırayla kurar
-│   ├── 01_modul1/               # üyelik, personel, sistem
+│   ├── 01_modul1/               # kullanıcı, rol, yetki ve sistem
 │   ├── 02_modul2/               # katalog ve envanter
 │   ├── 03_modul3/               # dolaşım
 │   ├── 04_modul4/               # çalışma alanları ve okuma teşviki
@@ -162,11 +162,9 @@ Her görev için aynı akış izlenir:
 
 ## 📈 Proje durumu
 
-<!-- TODO: İlerledikçe işaretleyin -->
-
 | Modül | Tablolar | Örnek veri | İş mantığı | Testler |
 |---|---|---|---|---|
-| 1. Üyelik, personel, sistem | ✅ | ✅ | ✅ | ✅ |
+| 1. Kullanıcı, rol, yetki ve sistem | ✅ | ✅ | ✅ | ✅ |
 | 2. Katalog ve envanter | ✅ | ✅ | ✅ | ✅ |
 | 3. Dolaşım | ✅ | ✅ | ✅ | ✅ |
 | 4. Çalışma alanları, okuma teşviki | ✅ | ✅ | ✅ | ✅ |

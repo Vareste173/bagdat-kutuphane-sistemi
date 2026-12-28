@@ -71,7 +71,7 @@ Testler `tests/modul1/BAG-30_kullanici_rol_yetki_test.sql` içindedir (**K**); d
 | Denetim_Loglari, Odunc_Islemleri, Odunc_Uzatmalar, Hasar_Kayitlari, Ceza_Odemeleri, Etkinlikler | personel sütunları yalnızca personel rollerine (1, 2, 3) bağlanır | TETİKLEYİCİ (fn_rol_kontrol) | 23514 | K: denetim kaydı üye adına, veren personel üye, etkinliği üye oluşturamaz | ✅ |
 | Kitap_Yazar | yazar_id yalnızca Yazar rolündeki kullanıcıya bağlanır | TETİKLEYİCİ (fn_rol_kontrol) | 23514 | K: kitabin yazari uye olamaz | ✅ |
 
-**Eksik testler (Kullanıcı–Rol–Yetki geçişiyle gelen kısıtlar):** `Yetkiler` ve `Rol_Yetkileri` tablolarının kısıtları ile `Kullanicilar` tablosundaki `ck_kullanici_personel_alani` (personel için şube zorunlu) ve `ck_kullanici_uye_alani` (üye için üyelik tipi zorunlu) kuralları için negatif test henüz yazılmamıştır; yukarıdaki ✅ işaretleri yalnızca mevcut testleri kapsar.
+`BAG-30_kullanici_rol_yetki_test.sql`, `Yetkiler` ve `Rol_Yetkileri` kısıtlarını; ayrıca üye için üyelik tipi ve personel için şube zorunluluğunu negatif testlerle kapsar. Tablodaki ✅ işaretleri bu dosyadaki testlerle doğrulanmıştır.
 
 # Kısıt test matrisi: Modül 2
 

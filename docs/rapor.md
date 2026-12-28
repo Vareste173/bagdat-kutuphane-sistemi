@@ -135,12 +135,12 @@ Testler ek kütüphane gerektirmeden yalnızca `psql` ve PL/pgSQL ile yazılmı�
 
 | Alan | Test dosyası sayısı | Kapsam |
 |---|---|---|
-| Modül 1 | 8 | Tablolar, kısıtlar, denetim tetikleyicisi, rapor sorguları, çapraz sorgu ve görünüm testleri, negatif testler |
+| Modül 1 | 9 | Tablolar, kısıtlar, denetim tetikleyicisi, rapor sorguları, çapraz sorgu ve görünüm testleri, negatif testler |
 | Modül 2 | 5 | Tablolar, örnek veri bütünlüğü, görünümler, rapor sorguları, 53 negatif deneme |
 | Modül 3 | 2 | Ödünç, iade, uzatma, rezervasyon ve ceza senaryoları (BAG-12), negatif testler |
 | Modül 4 | 7 | Masa ve etkinlik kuralları, örnek veri, yordamlar, görünüm, negatif testler |
 | Ortak | 5 | 28 tablo ve kurulum, roller ve yetkiler, ortak görünümler, çapraz sorgular, uçtan uca demo |
-| **Toplam** | **27** | Son çalıştırmada tüm testler geçmiştir |
+| **Toplam** | **28** | Son çalıştırmada tüm testler geçmiştir |
 
 ## 7.3 Kısıt test matrisi
 
@@ -183,7 +183,7 @@ Sunumda gösterilecek SQL adımları, söylenecek cümleler ve ön kontrol liste
 
 # 11. Sonuç
 
-BAĞDAT, bir kütüphanenin üyelik, katalog, dolaşım, çalışma alanı ve etkinlik süreçlerini tek bir PostgreSQL şemasında, 28 tabloyla, kullanıcıları Kullanıcı–Rol–Yetki yapısında toplayarak ve veri bütünlüğünü uygulama koduna bırakmadan veritabanı düzeyinde sağlayarak gerçekleştirmiştir. Bileşik yabancı anahtarlar, kısmi benzersiz indeksler, GiST dışlama kısıtları, tetikleyiciler ve saklı yordamlar sayesinde tanımlanan üç temel sorun (takip edilemeyen nüsha, görülemeyen doluluk, belirsiz hasar sorumluluğu) veritabanı kurallarıyla çözülmüştür. Tüm şema tek komutla kurulabilir, 27 test dosyasıyla doğrulanır ve performans ölçümleriyle desteklenir.
+BAĞDAT, bir kütüphanenin üyelik, katalog, dolaşım, çalışma alanı ve etkinlik süreçlerini tek bir PostgreSQL şemasında, 28 tabloyla, kullanıcıları Kullanıcı–Rol–Yetki yapısında toplayarak ve veri bütünlüğünü uygulama koduna bırakmadan veritabanı düzeyinde sağlayarak gerçekleştirmiştir. Bileşik yabancı anahtarlar, kısmi benzersiz indeksler, GiST dışlama kısıtları, tetikleyiciler ve saklı yordamlar sayesinde tanımlanan üç temel sorun (takip edilemeyen nüsha, görülemeyen doluluk, belirsiz hasar sorumluluğu) veritabanı kurallarıyla çözülmüştür. Tüm şema tek komutla kurulabilir, 28 test dosyasıyla doğrulanır ve performans ölçümleriyle desteklenir.
 
 **Olası geliştirmeler:** `pg_cron` ile rezervasyon kapatma ve ay sonu istatistik görevlerinin otomatik zamanlanması, kitap önerisi için okuma geçmişi analizi, uygulama katmanında (web ya da mobil) bu şemanın kullanılması ve tablo bölümleme ile çok büyük ödünç geçmişinin yönetilmesi.
 
